@@ -200,9 +200,17 @@ export function StudentJobsView() {
         : searched.filter((job) => getJobListingStatus(job) === statusFilter);
 
     return [...byStatus].sort((a, b) => {
+      // Live/open jobs always before expired jobs
       const aOpen = getJobListingStatus(a) === 'open' ? 0 : 1;
       const bOpen = getJobListingStatus(b) === 'open' ? 0 : 1;
-      return aOpen - bOpen;
+      if (aOpen !== bOpen) return aOpen - bOpen;
+
+      // Within each group: newest posted first (fallback to deadline, then id)
+      const aPosted = Date.parse(a.created_at || a.application_deadline || '') || 0;
+      const bPosted = Date.parse(b.created_at || b.application_deadline || '') || 0;
+      if (bPosted !== aPosted) return bPosted - aPosted;
+
+      return String(b.id).localeCompare(String(a.id));
     });
   }, [jobs, search, statusFilter]);
 
