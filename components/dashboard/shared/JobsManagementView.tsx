@@ -32,6 +32,7 @@ export function JobsManagementView({ role }: { role: DashboardRole }) {
   const [batches, setBatches] = useState<JobRow[]>([]);
   const [jobs, setJobs] = useState<JobRow[]>([]);
   const [batchFilter, setBatchFilter] = useState('');
+  const [batchFilterReady, setBatchFilterReady] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const [ready, setReady] = useState(false);
@@ -43,20 +44,27 @@ export function JobsManagementView({ role }: { role: DashboardRole }) {
   useEffect(() => {
     const loadBatches = role === 'super_admin' ? api.listAllBatches() : api.listMyBatches();
     loadBatches
-      .then(setBatches)
+      .then((rows) => {
+        setBatches(rows);
+        // Default first paint to a single batch so the API does not fan out.
+        if (rows.length > 0) {
+          setBatchFilter((current) => current || String(rows[0].id));
+        }
+        setBatchFilterReady(true);
+      })
       .catch(() => toast.error(t('common.errors.network')))
       .finally(() => setReady(true));
   }, [role, t]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !batchFilterReady) return;
     setLoadingJobs(true);
     api
       .getAdminJobs(batchFilter || undefined)
       .then(setJobs)
       .catch(() => toast.error(t('common.errors.network')))
       .finally(() => setLoadingJobs(false));
-  }, [ready, batchFilter, t]);
+  }, [ready, batchFilter, batchFilterReady, t]);
 
   useEffect(() => {
     setPage(1);

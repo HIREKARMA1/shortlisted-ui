@@ -21,7 +21,6 @@ import { ManagementSearchInput } from '@/components/dashboard/shared/management/
 import {
   alternatingRowClass,
   ManagementPagination,
-  paginateItems,
   StudentAvatar,
 } from '@/components/dashboard/shared/management/ManagementPagination';
 import { Badge } from '@/components/ui/Badge';
@@ -29,6 +28,8 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LoadingState } from '@/components/ui/LoadingState';
+
+const PAGE_SIZE = 10;
 
 type StudentRow = Record<string, unknown>;
 
@@ -89,8 +90,11 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
   useRoleGuard(role);
   const [batches, setBatches] = useState<StudentRow[]>([]);
   const [students, setStudents] = useState<StudentRow[]>([]);
+  const [totalStudents, setTotalStudents] = useState(0);
   const [batchFilter, setBatchFilter] = useState('');
+  const [batchFilterReady, setBatchFilterReady] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [accessFilter, setAccessFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [page, setPage] = useState(1);
   const [ready, setReady] = useState(false);
@@ -102,48 +106,53 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
   const [editingPayment, setEditingPayment] = useState<EditablePayment | null>(null);
 
   const loadStudents = useCallback(() => {
+    if (!batchFilterReady) return;
     setLoadingStudents(true);
     api
-      .getCoordinatorStudents(batchFilter || undefined)
-      .then(setStudents)
+      .getCoordinatorStudents({
+        batchId: batchFilter || undefined,
+        skip: (page - 1) * PAGE_SIZE,
+        limit: PAGE_SIZE,
+        search: debouncedSearch || undefined,
+        accessStatus: accessFilter,
+        includeJobStats: false,
+      })
+      .then((payload) => {
+        setStudents(payload.students || []);
+        setTotalStudents(Number(payload.total || 0));
+      })
       .catch(() => toast.error(t('common.errors.network')))
       .finally(() => setLoadingStudents(false));
-  }, [batchFilter, t]);
+  }, [accessFilter, batchFilter, batchFilterReady, debouncedSearch, page, t]);
 
   useEffect(() => {
     const loadBatches = role === 'super_admin' ? api.listAllBatches() : api.listMyBatches();
     loadBatches
-      .then(setBatches)
+      .then((rows) => {
+        setBatches(rows);
+        // Default first paint to a single batch so the API does not fan out.
+        if (rows.length > 0) {
+          setBatchFilter((current) => current || String(rows[0].id));
+        }
+        setBatchFilterReady(true);
+      })
       .catch(() => toast.error(t('common.errors.network')))
       .finally(() => setReady(true));
   }, [role, t]);
 
   useEffect(() => {
-    if (!ready) return;
+    const timer = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    if (!ready || !batchFilterReady) return;
     loadStudents();
-  }, [ready, loadStudents]);
+  }, [ready, batchFilterReady, loadStudents]);
 
   useEffect(() => {
     setPage(1);
-  }, [batchFilter, searchTerm, accessFilter]);
-
-  const filteredStudents = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase();
-    return students.filter((row) => {
-      if (accessFilter === 'active' && String(row.access_status) !== 'active') return false;
-      if (accessFilter === 'inactive' && String(row.access_status) === 'active') return false;
-      if (!query) return true;
-      const haystack = [row.name, row.email, row.phone, row.college, row.branch]
-        .filter(Boolean)
-        .map((value) => String(value).toLowerCase());
-      return haystack.some((value) => value.includes(query));
-    });
-  }, [students, searchTerm, accessFilter]);
-
-  const paginatedStudents = useMemo(
-    () => paginateItems(filteredStudents, page),
-    [filteredStudents, page],
-  );
+  }, [batchFilter, debouncedSearch, accessFilter]);
 
   const reloadBatches = () => {
     if (role !== 'super_admin') return;
@@ -205,19 +214,28 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
     }
   };
 
-  const handleExport = () => {
-    if (filteredStudents.length === 0) {
-      toast.error(t('dashboard.adminStudents.exportEmpty'));
-      return;
-    }
+  const handleExport = async () => {
     setExporting(true);
     try {
+      const payload = await api.getCoordinatorStudents({
+        batchId: batchFilter || undefined,
+        skip: 0,
+        limit: 100,
+        search: debouncedSearch || undefined,
+        accessStatus: accessFilter,
+        includeJobStats: false,
+      });
+      const rows = payload.students || [];
+      if (rows.length === 0) {
+        toast.error(t('dashboard.adminStudents.exportEmpty'));
+        return;
+      }
       const label =
         batchFilter && batches.find((b) => String(b.id) === batchFilter)
           ? String(batches.find((b) => String(b.id) === batchFilter)?.name)
           : 'Students';
-      exportCoordinatorStudentsToCSV(filteredStudents.map(mapStudentRow), label);
-      toast.success(t('dashboard.adminStudents.exportSuccess', { count: filteredStudents.length }));
+      exportCoordinatorStudentsToCSV(rows.map(mapStudentRow), label);
+      toast.success(t('dashboard.adminStudents.exportSuccess', { count: rows.length }));
     } catch {
       toast.error(t('common.errors.generic'));
     } finally {
@@ -266,13 +284,13 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
           subtitle={t(subtitleKey)}
           tags={[
             {
-              label: t('dashboard.adminStudents.statsTotal', { count: filteredStudents.length }),
+              label: t('dashboard.adminStudents.statsTotal', { count: totalStudents }),
               icon: Users,
               tone: 'primary',
             },
             {
               label: t('dashboard.adminStudents.statsActive', {
-                count: filteredStudents.filter((s) => String(s.access_status) === 'active').length,
+                count: students.filter((s) => String(s.access_status) === 'active').length,
               }),
               icon: TrendingUp,
               tone: 'orange',
@@ -287,8 +305,8 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
             <ExportCsvButton
               label={exporting ? t('dashboard.adminStudents.exporting') : t('dashboard.adminStudents.exportCsv')}
               loading={exporting}
-              disabled={filteredStudents.length === 0}
-              onClick={handleExport}
+              disabled={totalStudents === 0}
+              onClick={() => void handleExport()}
             />
           }
         />
@@ -322,7 +340,7 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
 
         {loadingStudents ? (
           <LoadingState />
-        ) : filteredStudents.length === 0 ? (
+        ) : students.length === 0 ? (
           <EmptyState message={t(emptyKey)} />
         ) : (
           <div className="overflow-hidden rounded-xl border border-line-default bg-white shadow-lg">
@@ -356,7 +374,7 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
                 </tr>
               </thead>
               <tbody>
-                {paginatedStudents.map((row, index) => {
+                {students.map((row, index) => {
                   const offers = (row.offer_letters as Record<string, unknown>[]) || [];
                   return (
                     <tr
@@ -492,12 +510,13 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
             </div>
             <ManagementPagination
               page={page}
-              total={filteredStudents.length}
+              total={totalStudents}
+              pageSize={PAGE_SIZE}
               onPageChange={setPage}
               summary={t('dashboard.adminStudents.pagination', {
-                from: filteredStudents.length === 0 ? 0 : (page - 1) * 10 + 1,
-                to: Math.min(page * 10, filteredStudents.length),
-                total: filteredStudents.length,
+                from: totalStudents === 0 ? 0 : (page - 1) * PAGE_SIZE + 1,
+                to: Math.min(page * PAGE_SIZE, totalStudents),
+                total: totalStudents,
               })}
               prevLabel={t('dashboard.adminStudents.prev')}
               nextLabel={t('dashboard.adminStudents.next')}

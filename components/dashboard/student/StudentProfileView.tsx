@@ -79,12 +79,17 @@ export function StudentProfileView() {
 
   useEffect(() => {
     let cancelled = false;
+    let backoffUntil = 0;
     const refreshCounts = async () => {
+      if (Date.now() < backoffUntil) return;
       const [bookingsResult, assessmentsResult] = await Promise.allSettled([
         api.get<{ status?: string }[]>('/interviews/bookings'),
         api.getStudentAssessments(),
       ]);
       if (cancelled) return;
+      if (assessmentsResult.status === 'rejected') {
+        backoffUntil = Date.now() + 60_000;
+      }
       const bookings = bookingsResult.status === 'fulfilled' && Array.isArray(bookingsResult.value)
         ? bookingsResult.value
         : null;
@@ -108,13 +113,11 @@ export function StudentProfileView() {
     window.addEventListener('focus', refreshCounts);
     window.addEventListener('pageshow', refreshCounts);
     document.addEventListener('visibilitychange', refreshWhenVisible);
-    const interval = window.setInterval(refreshWhenVisible, 30_000);
     return () => {
       cancelled = true;
       window.removeEventListener('focus', refreshCounts);
       window.removeEventListener('pageshow', refreshCounts);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
-      window.clearInterval(interval);
     };
   }, []);
 

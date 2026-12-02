@@ -286,9 +286,14 @@ class ApiClient {
     return res.data;
   }
 
-  async getDashboard() {
+  async getDashboardUncached() {
     const res = await this.client.get('/students/me/dashboard');
     return res.data;
+  }
+
+  async getDashboard(options?: { force?: boolean }) {
+    const { fetchStudentDashboard } = await import('@/lib/studentDashboard');
+    return fetchStudentDashboard(options);
   }
 
   async getJobs() {
@@ -298,6 +303,8 @@ class ApiClient {
 
   async applyJob(jobId: string) {
     const res = await this.client.post(`/students/me/jobs/${jobId}/apply`);
+    const { invalidateStudentDashboard } = await import('@/lib/studentDashboard');
+    invalidateStudentDashboard();
     return res.data;
   }
 
@@ -313,6 +320,8 @@ class ApiClient {
 
   async updateStudentProfile(data: Record<string, unknown>) {
     const res = await this.client.put('/students/me/profile', data);
+    const { invalidateStudentDashboard } = await import('@/lib/studentDashboard');
+    invalidateStudentDashboard();
     return res.data;
   }
 
@@ -389,11 +398,31 @@ class ApiClient {
     return res.data;
   }
 
-  async getCoordinatorStudents(batchId?: string) {
-    const res = await this.client.get('/admin/my-students', {
-      params: batchId ? { batch_id: batchId } : undefined,
-    });
-    return res.data;
+  async getCoordinatorStudents(options?: {
+    batchId?: string;
+    skip?: number;
+    limit?: number;
+    search?: string;
+    accessStatus?: 'all' | 'active' | 'inactive';
+    includeJobStats?: boolean;
+  }) {
+    const params: Record<string, string | number | boolean> = {
+      skip: options?.skip ?? 0,
+      limit: options?.limit ?? 20,
+      include_job_stats: Boolean(options?.includeJobStats),
+    };
+    if (options?.batchId) params.batch_id = options.batchId;
+    if (options?.search?.trim()) params.search = options.search.trim();
+    if (options?.accessStatus && options.accessStatus !== 'all') {
+      params.access_status = options.accessStatus;
+    }
+    const res = await this.client.get('/admin/my-students', { params });
+    return res.data as {
+      total: number;
+      page: number;
+      page_size: number;
+      students: Record<string, unknown>[];
+    };
   }
 
   async listAdmins() {

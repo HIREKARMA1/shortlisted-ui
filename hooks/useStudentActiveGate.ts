@@ -3,9 +3,9 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
-import { api } from '@/lib/api';
 import { getLoginPathForRole } from '@/lib/auth/login-routes';
 import { getInactiveStudentPath } from '@/lib/auth/session';
+import { fetchStudentDashboard } from '@/lib/studentDashboard';
 
 export function useStudentActiveGate() {
   const router = useRouter();
@@ -21,10 +21,9 @@ export function useStudentActiveGate() {
         return;
       }
 
-      api
-        .getDashboard()
+      fetchStudentDashboard()
         .then((data) => {
-          const student = data.student as {
+          const student = (data.student || {}) as {
             access_status?: string;
             signup_channel?: string;
           };
