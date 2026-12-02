@@ -8,6 +8,7 @@ import { useTranslation } from '@/lib/i18n/context';
 import { useAuth } from '@/hooks/useAuth';
 import { useStudentActiveGate } from '@/hooks/useStudentActiveGate';
 import { api } from '@/lib/api';
+import { fetchStudentDashboard } from '@/lib/studentDashboard';
 import { getJobListingStatus, normalizeApplication, normalizeJob } from '@/lib/jobUtils';
 import { isResumeRequiredError, showResumeRequiredToast } from '@/lib/resumeRequiredToast';
 import type { StudentJob } from '@/lib/types/studentJobs';
@@ -57,14 +58,13 @@ export function StudentJobsView() {
 
   const load = useCallback(async () => {
     try {
-      const [jobsRaw, appsRaw] = await Promise.all([api.getJobs(), api.getApplications()]);
-      try {
-        const dashboard = await api.getDashboard();
-        const student = dashboard.student as { is_placed?: boolean } | undefined;
-        setIsPlaced(Boolean(student?.is_placed));
-      } catch {
-        setIsPlaced(false);
-      }
+      const [jobsRaw, appsRaw, dashboard] = await Promise.all([
+        api.getJobs(),
+        api.getApplications(),
+        fetchStudentDashboard().catch(() => null),
+      ]);
+      const student = (dashboard?.student || {}) as { is_placed?: boolean };
+      setIsPlaced(Boolean(student.is_placed));
       const statusMap: Record<string, string> = {};
       (appsRaw as Record<string, unknown>[]).forEach((app) => {
         const normalized = normalizeApplication(app);
@@ -225,8 +225,6 @@ export function StudentJobsView() {
         ? t('dashboard.jobs.filterExpired')
         : t('dashboard.jobs.filterAll');
 
-  if (!ready) return <LoadingState />;
-
   return (
     <DashboardLayout
       role="student"
@@ -234,6 +232,10 @@ export function StudentJobsView() {
       subtitle={t('dashboard.jobs.subtitle')}
       onLogout={logout}
     >
+      {!ready ? (
+        <LoadingState />
+      ) : (
+      <>
       {isPlaced ? (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
           {t('dashboard.jobs.placedBanner')}
@@ -379,6 +381,8 @@ export function StudentJobsView() {
           onClose={() => setApplyJobTarget(null)}
           onConfirmApply={() => submitApplication(applyJobTarget.id)}
         />
+      )}
+      </>
       )}
     </DashboardLayout>
   );

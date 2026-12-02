@@ -8,8 +8,8 @@ import { Briefcase, ClipboardList, Shield, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/context';
 import { useAuth } from '@/hooks/useAuth';
 import { useStudentActiveGate } from '@/hooks/useStudentActiveGate';
-import { api } from '@/lib/api';
 import { getInactiveStudentPath } from '@/lib/auth/session';
+import { fetchStudentDashboard } from '@/lib/studentDashboard';
 import { applicationBadgeTone } from '@/lib/status';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/Button';
@@ -29,8 +29,7 @@ export function StudentDashboardView() {
   useEffect(() => {
     if (!localStorage.getItem('access_token')) return;
     let cancelled = false;
-    api
-      .getDashboard()
+    fetchStudentDashboard()
       .then((dashboard) => {
         if (cancelled) return;
         const studentRecord = dashboard.student as {
@@ -63,10 +62,8 @@ export function StudentDashboardView() {
     };
   }, [router]);
 
-  if (!data) return <LoadingState />;
-
-  const student = data.student as Record<string, unknown>;
-  const batch = data.batch as Record<string, unknown> | null;
+  const student = (data?.student || {}) as Record<string, unknown>;
+  const batch = (data?.batch || null) as Record<string, unknown> | null;
   const plan = String(student.plan || '');
   const offlinePayment = (student.offline_payment || {}) as {
     status?: string | null;
@@ -87,17 +84,24 @@ export function StudentDashboardView() {
               ? t('dashboard.trial.planPremium')
               : String(student.access_status || '');
   const seatConfirmed = batch?.seat_confirmed !== false;
-  const jobs = (data.recent_jobs as Record<string, unknown>[]) || [];
-  const apps = (data.active_applications as Record<string, unknown>[]) || [];
+  const jobs = (data?.recent_jobs as Record<string, unknown>[]) || [];
+  const apps = (data?.active_applications as Record<string, unknown>[]) || [];
   const canActivate = plan !== 'premium' && offlineStatus !== 'pending';
 
   return (
     <DashboardLayout
       role="student"
       title={t('dashboard.student.title')}
-      subtitle={t('dashboard.student.welcome', { name: String(student.name) })}
+      subtitle={
+        data
+          ? t('dashboard.student.welcome', { name: String(student.name || '') })
+          : t('dashboard.student.title')
+      }
       onLogout={logout}
     >
+      {!data ? <LoadingState /> : null}
+      {data ? (
+      <>
       {(offlineStatus === 'pending' || offlineStatus === 'rejected') && (
         <div
           className={`mb-6 rounded-xl border p-4 ${
@@ -240,6 +244,8 @@ export function StudentDashboardView() {
           </div>
         )}
       </section>
+      </>
+      ) : null}
     </DashboardLayout>
   );
 }

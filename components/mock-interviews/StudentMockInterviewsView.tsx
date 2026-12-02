@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { Clock3, Lock, MessageSquareText, Play, Sparkles } from 'lucide-react';
 import { api } from '@/lib/api';
+import { fetchStudentDashboard } from '@/lib/studentDashboard';
 import { useAuth } from '@/hooks/useAuth';
 import { useStudentActiveGate } from '@/hooks/useStudentActiveGate';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -33,11 +34,17 @@ export function StudentMockInterviewsView() {
   const [upgradeMode, setUpgradeMode] = useState<TrialDialogMode | null>(null);
 
   useEffect(() => {
-    Promise.all([api.getStudentMockInterviews(), api.getMockInterviewSessions(), api.getDashboard()])
+    Promise.all([
+      api.getStudentMockInterviews(),
+      api.getMockInterviewSessions(),
+      fetchStudentDashboard().catch(() => null),
+    ])
       .then(([interviewRows, sessionRows, dashboard]) => {
         setInterviews(interviewRows as MockInterview[]);
         setSessions(sessionRows as MockInterviewSession[]);
-        const student = (dashboard as { student?: Record<string, unknown> }).student || {};
+        const student =
+          ((dashboard as { student?: Record<string, unknown> } | null)?.student ||
+            {}) as Record<string, unknown>;
         const limits = (student.limits || {}) as {
           mock_interviews?: { used?: number; limit?: number };
         };
@@ -89,7 +96,6 @@ export function StudentMockInterviewsView() {
     }
   };
 
-  if (loading) return <LoadingState />;
   return (
     <DashboardLayout
       role="student"
@@ -97,6 +103,10 @@ export function StudentMockInterviewsView() {
       subtitle="Practice your answers in a realistic guided interview."
       onLogout={logout}
     >
+      {loading ? (
+        <LoadingState />
+      ) : (
+      <>
       {trialLocked ? (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-l-4 border-brand-orange bg-white px-4 py-3 shadow-card">
           <div className="flex items-center gap-3">
@@ -195,6 +205,8 @@ export function StudentMockInterviewsView() {
         feature="mockInterview"
         onClose={() => setUpgradeMode(null)}
       />
+      </>
+      )}
     </DashboardLayout>
   );
 }

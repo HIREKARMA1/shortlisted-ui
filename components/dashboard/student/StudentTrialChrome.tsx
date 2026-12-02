@@ -1,14 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { usePathname } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { ArrowRight, Clock, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/context';
-import { api } from '@/lib/api';
 import { formatTrialDate } from '@/lib/trial';
 import { cn } from '@/lib/utils';
+import {
+  fetchStudentDashboard,
+  invalidateStudentDashboard,
+} from '@/lib/studentDashboard';
 import { TrialUpgradeDialog, type TrialDialogMode } from '@/components/dashboard/student/TrialUpgradeDialog';
 
 const WELCOME_KEY = 'shortlisted_trial_welcome';
@@ -30,20 +41,75 @@ type TrialState = {
   };
 };
 
+type StudentSnapshot = {
+  accessStatus: string;
+  signupChannel: string;
+  isPlaced: boolean;
+  plan: string;
+  limits?: TrialState['limits'];
+  raw: Record<string, unknown> | null;
+};
+
 type TrialUiContextValue = {
   trial: TrialState | null;
+  snapshot: StudentSnapshot | null;
+  dashboard: Record<string, unknown> | null;
+  ready: boolean;
   notice: TrialDialogMode | null;
   setNotice: (mode: TrialDialogMode | null) => void;
+  refresh: (force?: boolean) => Promise<Record<string, unknown> | null>;
 };
 
 const TrialUiContext = createContext<TrialUiContextValue>({
   trial: null,
+  snapshot: null,
+  dashboard: null,
+  ready: false,
   notice: null,
   setNotice: () => undefined,
+  refresh: async () => null,
 });
 
 export function useTrialUi() {
   return useContext(TrialUiContext);
+}
+
+function studentFromDashboard(data: Record<string, unknown>): {
+  trial: TrialState;
+  snapshot: StudentSnapshot;
+} {
+  const student = (data.student || {}) as {
+    plan?: string;
+    trial_days_left?: number;
+    trial_ends_at?: string | null;
+    offline_payment?: { status?: string | null };
+    limits?: TrialState['limits'];
+    access_status?: string;
+    signup_channel?: string;
+    is_placed?: boolean;
+  };
+  const plan = String(student.plan || '');
+  const daysLeft = Number(student.trial_days_left || 0);
+  const endsAt = student.trial_ends_at || null;
+  const offlinePaymentStatus = student.offline_payment?.status
+    ? String(student.offline_payment.status)
+    : null;
+  const trial: TrialState = {
+    plan,
+    daysLeft,
+    endsAt,
+    offlinePaymentStatus,
+    limits: student.limits,
+  };
+  const snapshot: StudentSnapshot = {
+    accessStatus: String(student.access_status || ''),
+    signupChannel: String(student.signup_channel || 'web'),
+    isPlaced: Boolean(student.is_placed),
+    plan,
+    limits: student.limits,
+    raw: data,
+  };
+  return { trial, snapshot };
 }
 
 export function trialUrgency(plan: string, daysLeft: number): 'amber' | 'orange' | 'red' {
@@ -74,57 +140,66 @@ export function StudentTrialProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const pathname = usePathname();
   const [trial, setTrial] = useState<TrialState | null>(null);
+  const [snapshot, setSnapshot] = useState<StudentSnapshot | null>(null);
+  const [dashboard, setDashboard] = useState<Record<string, unknown> | null>(null);
+  const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState<TrialDialogMode | null>(null);
+  const welcomedRef = useRef(false);
+
+  const refresh = useCallback(async (force = false) => {
+    try {
+      if (force) invalidateStudentDashboard();
+      const data = await fetchStudentDashboard({ force });
+      const { trial: nextTrial, snapshot: nextSnapshot } = studentFromDashboard(data);
+      setTrial(nextTrial);
+      setSnapshot(nextSnapshot);
+      setDashboard(data);
+      localStorage.setItem('access_status', nextSnapshot.accessStatus);
+      localStorage.setItem('signup_channel', nextSnapshot.signupChannel);
+      return data;
+    } catch {
+      return null;
+    } finally {
+      setReady(true);
+    }
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    api
-      .getDashboard()
-      .then((data) => {
-        if (cancelled) return;
-        const student = data.student as {
-          plan?: string;
-          trial_days_left?: number;
-          trial_ends_at?: string | null;
-          offline_payment?: { status?: string | null };
-          limits?: TrialState['limits'];
-        };
-        const plan = String(student?.plan || '');
-        const daysLeft = Number(student?.trial_days_left || 0);
-        const endsAt = student?.trial_ends_at || null;
-        const offlinePaymentStatus = student?.offline_payment?.status
-          ? String(student.offline_payment.status)
-          : null;
-        setTrial({ plan, daysLeft, endsAt, offlinePaymentStatus, limits: student?.limits });
+    void refresh(false);
+  }, [refresh]);
 
-        if (plan === 'trial' && !localStorage.getItem(WELCOME_KEY)) {
-          localStorage.setItem(WELCOME_KEY, '1');
-          toast.success(t('dashboard.trial.started', { date: formatTrialDate(endsAt) }));
-        }
+  useEffect(() => {
+    if (!trial) return;
+    if (trial.plan === 'trial' && !localStorage.getItem(WELCOME_KEY) && !welcomedRef.current) {
+      welcomedRef.current = true;
+      localStorage.setItem(WELCOME_KEY, '1');
+      toast.success(t('dashboard.trial.started', { date: formatTrialDate(trial.endsAt) }));
+    }
 
-        const onDashboard = pathname.startsWith('/dashboard/student');
-        if (!onDashboard) return;
+    const onDashboard = pathname.startsWith('/dashboard/student');
+    if (!onDashboard) return;
 
-        if (plan === 'trial' && daysLeft <= 1) {
-          const today = new Date().toISOString().slice(0, 10);
-          if (localStorage.getItem(LAST_DAY_KEY) !== today) {
-            localStorage.setItem(LAST_DAY_KEY, today);
-            setNotice('lastDay');
-          }
-        }
+    if (trial.plan === 'trial' && trial.daysLeft <= 1) {
+      const today = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem(LAST_DAY_KEY) !== today) {
+        localStorage.setItem(LAST_DAY_KEY, today);
+        setNotice('lastDay');
+      }
+    }
 
-        if (plan === 'expired' && !localStorage.getItem(EXPIRED_KEY)) {
-          localStorage.setItem(EXPIRED_KEY, '1');
-          setNotice('ended');
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [pathname, t]);
+    if (trial.plan === 'expired' && !localStorage.getItem(EXPIRED_KEY)) {
+      localStorage.setItem(EXPIRED_KEY, '1');
+      setNotice('ended');
+    }
+  }, [trial, pathname, t]);
 
-  return <TrialUiContext.Provider value={{ trial, notice, setNotice }}>{children}</TrialUiContext.Provider>;
+  return (
+    <TrialUiContext.Provider
+      value={{ trial, snapshot, dashboard, ready, notice, setNotice, refresh }}
+    >
+      {children}
+    </TrialUiContext.Provider>
+  );
 }
 
 export function StudentTrialChrome() {

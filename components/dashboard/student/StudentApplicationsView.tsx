@@ -64,8 +64,6 @@ export function StudentApplicationsView() {
     return { total, active, selected };
   }, [apps]);
 
-  if (!ready) return <LoadingState />;
-
   return (
     <DashboardLayout
       role="student"
@@ -73,6 +71,10 @@ export function StudentApplicationsView() {
       subtitle={t('dashboard.applications.subtitle')}
       onLogout={logout}
     >
+      {!ready ? (
+        <LoadingState />
+      ) : (
+      <>
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[
           { label: t('dashboard.applications.stats.total'), value: stats.total, tone: 'border-brand-blue text-brand-blue' },
@@ -103,6 +105,8 @@ export function StudentApplicationsView() {
         <EmptyState message={t('dashboard.applications.empty')} />
       ) : (
         <StudentApplicationTable applications={filtered} />
+      )}
+      </>
       )}
     </DashboardLayout>
   );
