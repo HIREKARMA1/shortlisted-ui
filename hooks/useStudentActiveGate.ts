@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import { getLoginPathForRole } from '@/lib/auth/login-routes';
-import { getInactiveStudentPath } from '@/lib/auth/session';
+import { getInactiveStudentPath, getResumeUploadPath } from '@/lib/auth/session';
 import { fetchStudentDashboard } from '@/lib/studentDashboard';
 
 export function useStudentActiveGate() {
@@ -26,6 +26,7 @@ export function useStudentActiveGate() {
           const student = (data.student || {}) as {
             access_status?: string;
             signup_channel?: string;
+            has_resume?: boolean;
           };
           const status = String(student?.access_status || '');
           const channel = String(
@@ -39,6 +40,14 @@ export function useStudentActiveGate() {
           }
           if (status !== 'active' && channel === 'whatsapp') {
             router.replace('/subscribe/review');
+            return;
+          }
+          if (typeof student.has_resume === 'boolean') {
+            localStorage.setItem('has_resume', String(student.has_resume));
+            if (!student.has_resume) {
+              const { pathname, search } = window.location;
+              router.replace(getResumeUploadPath(`${pathname}${search}`));
+            }
           }
         })
         .catch((err) => {

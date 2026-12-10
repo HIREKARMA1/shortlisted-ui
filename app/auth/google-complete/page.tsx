@@ -4,8 +4,8 @@ import { Suspense, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { useAuth } from '@/hooks/useAuth';
-import { getPostLoginPath, getSafeRedirectPath } from '@/lib/auth/session';
+import { sessionFromToken, useAuth } from '@/hooks/useAuth';
+import { resolvePostAuthPath } from '@/lib/auth/session';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 
 function GoogleCompleteContent() {
@@ -42,17 +42,7 @@ function GoogleCompleteContent() {
           return;
         }
         saveSession(data);
-        const redirectTo = getSafeRedirectPath(searchParams.get('redirect'));
-        router.replace(
-          redirectTo ??
-            getPostLoginPath({
-              accessToken: data.access_token,
-              userType: data.user_type,
-              userName: data.name,
-              accessStatus: data.access_status || '',
-              signupChannel: data.signup_channel || 'web',
-            }),
-        );
+        router.replace(resolvePostAuthPath(sessionFromToken(data), searchParams.get('redirect')));
       } catch (error: unknown) {
         const status = (error as { response?: { status?: number } })?.response?.status;
         if (status === 401) fail('google_auth_unauthorized');
