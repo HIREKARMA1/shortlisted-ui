@@ -7,6 +7,7 @@ const SESSION_KEYS = [
   'user_name',
   'access_status',
   'signup_channel',
+  'has_resume',
 ] as const;
 
 const LOGOUT_FLASH_KEY = 'auth_logout_flash';

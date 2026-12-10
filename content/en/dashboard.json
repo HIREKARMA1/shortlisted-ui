@@ -105,7 +105,24 @@
       "completeTitle": "Resume uploaded",
       "completeHint": "You can now apply for jobs.",
       "footerHint": "PDF only, max 5MB.",
-      "dismiss": "Close"
+      "dismiss": "Close",
+      "requiredTitle": "Upload your resume to continue",
+      "requiredSubtitle": "A resume is required to access your dashboard and apply for jobs.",
+      "redirecting": "Taking you to your dashboard...",
+      "gateEyebrow": "One last step",
+      "gateHeadline": "Your resume unlocks every opportunity on Shortlisted.",
+      "gateFooter": "Takes less than a minute. You can replace it anytime from your profile.",
+      "benefitMatch": "Get matched to jobs that fit your skills",
+      "benefitApply": "Apply to openings in a single click",
+      "benefitVisible": "Stand out to recruiters reviewing your profile",
+      "dropTitle": "Drag & drop your resume here",
+      "dropActive": "Drop your file to upload",
+      "dropOr": "or choose a file from your device",
+      "browse": "Browse files",
+      "maxSize": "Max {{size}}MB",
+      "invalidType": "Please upload a PDF file.",
+      "tooLarge": "File is too large. Maximum size is {{size}}MB.",
+      "privacyHint": "Your resume is only shared with recruiters for jobs you apply to."
     }
   },
   "profile": {
@@ -260,6 +277,8 @@
     "allBatches": "All my batches",
     "empty": "No students found for the selected batch.",
     "offerLetter": "Offer letter",
+    "viewResume": "View resume",
+    "resumeMissing": "Not uploaded",
     "exportCsv": "Export CSV",
     "exporting": "Exporting...",
     "exportSuccess": "Exported {{count}} student(s) to CSV.",
@@ -277,6 +296,7 @@
     "columns": {
       "name": "Student",
       "email": "Contact",
+      "resume": "Resume",
       "batch": "Batch",
       "attendance": "Attendance",
       "joined": "Joined batch",

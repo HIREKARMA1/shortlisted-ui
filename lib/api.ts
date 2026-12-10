@@ -10,9 +10,15 @@ export interface TokenResponse {
   user_type: UserType;
   access_status?: string;
   signup_channel?: string;
+  has_resume?: boolean | null;
   user_id: string;
   name: string;
   email: string;
+}
+
+export interface StudentResumeStatus {
+  has_resume: boolean;
+  resume_url?: string | null;
 }
 
 type RetriableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
@@ -336,7 +342,15 @@ class ApiClient {
     const res = await this.client.post('/students/me/upload-resume', form, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
+    await this.onStudentResumeChanged();
     return res.data;
+  }
+
+  async getStudentResumeStatus(): Promise<StudentResumeStatus> {
+    const res = await this.client.get('/students/me/resume-status');
+    const data = res.data as StudentResumeStatus;
+    localStorage.setItem('has_resume', data.has_resume ? 'true' : 'false');
+    return data;
   }
 
   async getStudentResumes() {
@@ -346,11 +360,19 @@ class ApiClient {
 
   async setCurrentStudentResume(resumeId: string) {
     const res = await this.client.put(`/students/me/resumes/${resumeId}/set-current`);
+    await this.onStudentResumeChanged();
     return res.data;
   }
 
   async deleteStudentResume(resumeId: string) {
     await this.client.delete(`/students/me/resumes/${resumeId}`);
+    await this.onStudentResumeChanged();
+  }
+
+  private async onStudentResumeChanged() {
+    const { invalidateStudentDashboard } = await import('@/lib/studentDashboard');
+    invalidateStudentDashboard();
+    localStorage.removeItem('has_resume');
   }
 
   async uploadStudentProfilePicture(file: File) {

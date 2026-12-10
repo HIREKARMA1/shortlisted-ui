@@ -7,8 +7,8 @@ import { api } from '@/lib/api';
 import {
   getInactiveStudentPath,
   getPostLoginPath,
-  getSafeRedirectPath,
   readSession,
+  resolvePostAuthPath,
   Session,
 } from '@/lib/auth/session';
 
@@ -30,10 +30,9 @@ export function useGuestOnly() {
 
   useEffect(() => {
     if (!ready || !session) return;
-    const redirectTo = getSafeRedirectPath(
-      new URLSearchParams(window.location.search).get('redirect'),
+    router.replace(
+      resolvePostAuthPath(session, new URLSearchParams(window.location.search).get('redirect')),
     );
-    router.replace(redirectTo ?? getPostLoginPath(session));
   }, [ready, session, router]);
 }
 

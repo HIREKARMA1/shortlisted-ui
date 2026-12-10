@@ -32,6 +32,7 @@ export type CoordinatorStudentExport = {
   offer_letters?: { job_title?: string; company_name?: string; url: string }[];
   last_login?: string;
   access_status?: string;
+  resume_url?: string | null;
 };
 
 const STUDENT_CSV_HEADERS = [
@@ -61,6 +62,7 @@ const COORDINATOR_STUDENT_CSV_HEADERS = [
   'Offer Letters',
   'Last Login',
   'Access Status',
+  'Resume URL',
 ] as const;
 
 const APPLIED_STUDENT_CSV_HEADERS = [
@@ -187,6 +189,7 @@ export function exportCoordinatorStudentsToCSV(
     formatOfferLetters(student.offer_letters),
     formatDateForCsv(student.last_login),
     student.access_status || '',
+    student.resume_url || '',
   ]);
   const timestamp = new Date().toISOString().split('T')[0];
   downloadCsvBlob(
