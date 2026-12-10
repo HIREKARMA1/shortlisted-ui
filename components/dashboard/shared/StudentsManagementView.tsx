@@ -33,11 +33,34 @@ const PAGE_SIZE = 10;
 
 type StudentRow = Record<string, unknown>;
 
-function formatDate(value: unknown): string {
-  if (!value) return '-';
+const TH_CLASS = 'whitespace-nowrap px-4 py-3';
+const TD_CLASS = 'px-4 py-3 align-middle';
+const CELL_SELECT_CLASS = 'py-1.5 text-xs';
+
+function parseDate(value: unknown): Date | null {
+  if (!value) return null;
   const date = new Date(String(value));
-  if (Number.isNaN(date.getTime())) return '-';
-  return date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function formatDateShort(value: unknown): string {
+  const date = parseDate(value);
+  return date
+    ? date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })
+    : '-';
+}
+
+function DateCell({ value }: { value: unknown }) {
+  const date = parseDate(value);
+  if (!date) return <span className="text-ink-muted">-</span>;
+  return (
+    <div className="whitespace-nowrap">
+      <p className="text-ink-primary">{formatDateShort(value)}</p>
+      <p className="text-xs text-ink-muted">
+        {date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+      </p>
+    </div>
+  );
 }
 
 function formatAmount(paise: unknown, currency: unknown): string {
@@ -247,7 +270,10 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
     () =>
       batches.map((b) => ({
         value: String(b.id),
-        label: `${String(b.name)} (${String(b.seats_filled)}/${String(b.max_seats)})`,
+        label:
+          b.is_unlimited || b.max_seats == null
+            ? `${String(b.name)} (${String(b.seats_filled ?? 0)})`
+            : `${String(b.name)} (${String(b.seats_filled ?? 0)}/${String(b.max_seats)})`,
       })),
     [batches],
   );
@@ -343,31 +369,30 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
         ) : students.length === 0 ? (
           <EmptyState message={t(emptyKey)} />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-line-default bg-white shadow-lg">
+          <div className="overflow-hidden rounded-xl border border-line-default bg-white shadow-card">
             <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead className="border-b border-line-default bg-surface-muted text-xs font-semibold uppercase tracking-wide text-ink-muted">
                 <tr>
-                  <th className="px-4 py-3">{t('dashboard.adminStudents.columns.name')}</th>
-                  <th className="px-4 py-3">{t('dashboard.adminStudents.columns.email')}</th>
-                  <th className="px-4 py-3">{t('dashboard.adminStudents.columns.batch')}</th>
+                  <th className={TH_CLASS}>{t('dashboard.adminStudents.columns.name')}</th>
+                  <th className={TH_CLASS}>{t('dashboard.adminStudents.columns.email')}</th>
+                  <th className={TH_CLASS}>{t('dashboard.adminStudents.columns.resume')}</th>
+                  <th className={TH_CLASS}>{t('dashboard.adminStudents.columns.batch')}</th>
                   {role === 'super_admin' ? (
-                    <th className="px-4 py-3 text-center">
+                    <th className={`${TH_CLASS} text-center`}>
                       {t('dashboard.adminStudents.columns.attendance')}
                     </th>
                   ) : null}
-                  <th className="px-4 py-3">{t('dashboard.adminStudents.columns.joined')}</th>
-                  <th className="px-4 py-3">{t('dashboard.adminStudents.columns.payment')}</th>
-                  <th className="px-4 py-3">{t('dashboard.adminStudents.columns.paymentMode')}</th>
-                  <th className="px-4 py-3">{t('dashboard.adminStudents.columns.paymentDate')}</th>
-                  <th className="px-4 py-3">{t('dashboard.adminStudents.columns.applied')}</th>
-                  <th className="px-4 py-3">{t('dashboard.adminStudents.columns.selected')}</th>
-                  <th className="px-4 py-3">{t('dashboard.adminStudents.columns.offers')}</th>
-                  <th className="px-4 py-3">{t('dashboard.adminStudents.columns.lastLogin')}</th>
-                  <th className="px-4 py-3">{t('dashboard.adminStudents.columns.placement')}</th>
-                  <th className="px-4 py-3">{t('dashboard.adminStudents.columns.status')}</th>
+                  <th className={TH_CLASS}>{t('dashboard.adminStudents.columns.joined')}</th>
+                  <th className={TH_CLASS}>{t('dashboard.adminStudents.columns.payment')}</th>
+                  <th className={`${TH_CLASS} text-center`}>{t('dashboard.adminStudents.columns.applied')}</th>
+                  <th className={`${TH_CLASS} text-center`}>{t('dashboard.adminStudents.columns.selected')}</th>
+                  <th className={TH_CLASS}>{t('dashboard.adminStudents.columns.offers')}</th>
+                  <th className={TH_CLASS}>{t('dashboard.adminStudents.columns.lastLogin')}</th>
+                  <th className={TH_CLASS}>{t('dashboard.adminStudents.columns.placement')}</th>
+                  <th className={TH_CLASS}>{t('dashboard.adminStudents.columns.status')}</th>
                   {role === 'super_admin' ? (
-                    <th className="px-4 py-3 text-right">
+                    <th className={`${TH_CLASS} text-right`}>
                       {t('dashboard.adminStudents.columns.actions')}
                     </th>
                   ) : null}
@@ -379,51 +404,95 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
                   return (
                     <tr
                       key={`${String(row.batch_id)}-${String(row.student_id)}`}
-                      className={`border-b border-line-default align-top ${alternatingRowClass(index)}`}
+                      className={`border-b border-line-default last:border-b-0 ${alternatingRowClass(index)}`}
                     >
-                      <td className="px-4 py-4">
-                        <div className="flex items-center gap-3">
+                      <td className={TD_CLASS}>
+                        <div className="flex min-w-[180px] items-center gap-3">
                           <StudentAvatar name={String(row.name)} />
-                          <div>
+                          <div className="min-w-0">
                             <p className="font-medium text-ink-primary">{String(row.name)}</p>
-                            {row.college ? <p className="text-xs text-ink-muted">{String(row.college)}</p> : null}
-                            {row.branch ? <p className="text-xs text-ink-muted">{String(row.branch)}</p> : null}
+                            {row.college || row.branch ? (
+                              <p className="truncate text-xs text-ink-muted">
+                                {[row.college, row.branch].filter(Boolean).map(String).join(' · ')}
+                              </p>
+                            ) : null}
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-4 text-ink-muted">
-                        <p>{String(row.email)}</p>
-                        {row.phone ? <p className="text-xs">{String(row.phone)}</p> : null}
+                      <td className={`${TD_CLASS} whitespace-nowrap`}>
+                        <p className="text-ink-primary">{String(row.email)}</p>
+                        {row.phone ? <p className="text-xs text-ink-muted">{String(row.phone)}</p> : null}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className={`${TD_CLASS} whitespace-nowrap`}>
+                        {row.resume_url ? (
+                          <a
+                            href={String(row.resume_url)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="link-brand text-xs font-medium"
+                          >
+                            {t('dashboard.adminStudents.viewResume')}
+                          </a>
+                        ) : (
+                          <Badge tone="warning">{t('dashboard.adminStudents.resumeMissing')}</Badge>
+                        )}
+                      </td>
+                      <td className={TD_CLASS}>
                         {role === 'super_admin' ? (
                           <Select
                             value={String(row.batch_id)}
                             onChange={(e) => reassignBatch(String(row.student_id), e.target.value)}
                             disabled={reassigningStudentId === String(row.student_id)}
                             options={allBatchOptions}
-                            className="min-w-[160px] text-xs"
+                            className={`min-w-[170px] ${CELL_SELECT_CLASS}`}
                           />
                         ) : (
-                          <span className="font-medium text-brand-blue">{String(row.batch_name)}</span>
+                          <span className="whitespace-nowrap font-medium text-brand-blue">
+                            {String(row.batch_name)}
+                          </span>
                         )}
                       </td>
                       {role === 'super_admin' ? (
-                        <td className="px-4 py-3 text-center font-medium text-ink-primary">
-                          {Number(row.attendance_percentage ?? 0).toFixed(1)}%
+                        <td className={`${TD_CLASS} text-center`}>
+                          <Badge
+                            tone={
+                              Number(row.attendance_percentage ?? 0) >= 75
+                                ? 'success'
+                                : Number(row.attendance_percentage ?? 0) > 0
+                                  ? 'warning'
+                                  : 'neutral'
+                            }
+                          >
+                            {Number(row.attendance_percentage ?? 0).toFixed(1)}%
+                          </Badge>
                         </td>
                       ) : null}
-                      <td className="px-4 py-3 whitespace-nowrap text-ink-muted">{formatDate(row.joined_at)}</td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        {formatAmount(row.payment_amount_paise, row.payment_currency)}
+                      <td className={TD_CLASS}>
+                        <DateCell value={row.joined_at} />
                       </td>
-                      <td className="px-4 py-3 capitalize text-ink-muted">
-                        {row.payment_mode ? String(row.payment_mode) : '-'}
+                      <td className={`${TD_CLASS} whitespace-nowrap`}>
+                        {row.payment_amount_paise != null && row.payment_amount_paise !== '' ? (
+                          <div>
+                            <p className="font-medium text-ink-primary">
+                              {formatAmount(row.payment_amount_paise, row.payment_currency)}
+                            </p>
+                            <p className="text-xs capitalize text-ink-muted">
+                              {[row.payment_mode ? String(row.payment_mode) : null, row.payment_date ? formatDateShort(row.payment_date) : null]
+                                .filter(Boolean)
+                                .join(' · ') || '-'}
+                            </p>
+                          </div>
+                        ) : (
+                          <span className="text-ink-muted">-</span>
+                        )}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-ink-muted">{formatDate(row.payment_date)}</td>
-                      <td className="px-4 py-3 text-center">{String(row.jobs_applied ?? 0)}</td>
-                      <td className="px-4 py-3 text-center">{String(row.jobs_selected ?? 0)}</td>
-                      <td className="px-4 py-3">
+                      <td className={`${TD_CLASS} text-center font-medium text-ink-primary`}>
+                        {String(row.jobs_applied ?? 0)}
+                      </td>
+                      <td className={`${TD_CLASS} text-center font-medium text-ink-primary`}>
+                        {String(row.jobs_selected ?? 0)}
+                      </td>
+                      <td className={TD_CLASS}>
                         {offers.length === 0 ? (
                           <span className="text-ink-muted">-</span>
                         ) : (
@@ -446,8 +515,10 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-ink-muted">{formatDate(row.last_login)}</td>
-                      <td className="px-4 py-3">
+                      <td className={TD_CLASS}>
+                        <DateCell value={row.last_login} />
+                      </td>
+                      <td className={TD_CLASS}>
                         {role === 'super_admin' ? (
                           <Select
                             value={row.is_placed ? 'placed' : 'not_placed'}
@@ -459,7 +530,7 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
                               { value: 'not_placed', label: t('common.status.notPlaced') },
                               { value: 'placed', label: t('common.status.placed') },
                             ]}
-                            className="min-w-[130px] text-xs"
+                            className={`min-w-[130px] ${CELL_SELECT_CLASS}`}
                           />
                         ) : (
                           <Badge tone={row.is_placed ? 'success' : 'neutral'}>
@@ -467,7 +538,7 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
                           </Badge>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className={TD_CLASS}>
                         {role === 'super_admin' ? (
                           <Select
                             value={String(row.access_status) === 'active' ? 'active' : 'inactive'}
@@ -482,7 +553,7 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
                               { value: 'active', label: t('common.status.active') },
                               { value: 'inactive', label: t('common.status.inactive') },
                             ]}
-                            className="min-w-[120px] text-xs"
+                            className={`min-w-[120px] ${CELL_SELECT_CLASS}`}
                           />
                         ) : (
                           <Badge tone={accessBadgeTone(String(row.access_status))}>
@@ -491,10 +562,10 @@ export function StudentsManagementView({ role }: { role: DashboardRole }) {
                         )}
                       </td>
                       {role === 'super_admin' ? (
-                        <td className="px-4 py-3 text-right">
+                        <td className={`${TD_CLASS} text-right`}>
                           <Button
                             variant="secondary"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                            className="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs"
                             onClick={() => setEditingPayment(toEditablePayment(row))}
                           >
                             <Pencil className="h-3.5 w-3.5" />
