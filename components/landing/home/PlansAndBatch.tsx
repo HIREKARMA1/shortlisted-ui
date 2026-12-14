@@ -9,34 +9,50 @@ import { useHome } from './HomeProvider';
 import { OutlineLink, PrimaryLink } from './primitives';
 import styles from './PlansAndBatch.module.css';
 
-const COUNTDOWN_END = new Date(2026, 10, 30, 23, 59, 59).getTime();
-const STRING_LIGHT_COLORS = ['#ffd45a', '#ff9a3c', '#fff1b8', '#ff7a45'];
+const STAR_COLORS = ['#ffd45a', '#e8edf7', '#fec40d', '#c9d3ea'];
+const CONFETTI_COLORS = ['#fec40d', '#ffe08a', '#e8edf7', '#f58020', '#00a2e5', '#ff6b8b'];
 
-type Countdown = [number, number, number, number];
-type Bulb = { x: number; y: number; color: string; delay: number; id: number };
+type HangingStar = { x: number; y: number; drop: number; r: number; color: string; delay: number; id: number };
 
-function buildLights(width: number) {
-  const segments = Math.max(5, Math.round(width / 260));
+function starPath(cx: number, cy: number, outer: number) {
+  const inner = outer * 0.45;
+  let d = '';
+  for (let i = 0; i < 10; i += 1) {
+    const radius = i % 2 === 0 ? outer : inner;
+    const angle = (Math.PI / 5) * i - Math.PI / 2;
+    d += `${i === 0 ? 'M' : 'L'}${(cx + radius * Math.cos(angle)).toFixed(1)} ${(cy + radius * Math.sin(angle)).toFixed(1)}`;
+  }
+  return `${d}Z`;
+}
+
+function buildGarland(width: number) {
+  const segments = Math.max(4, Math.round(width / 300));
   const segmentWidth = width / segments;
-  let path = 'M0 8';
-  const bulbs: Bulb[] = [];
+  let path = 'M0 6';
+  const stars: HangingStar[] = [];
   let index = 0;
 
   for (let segment = 0; segment < segments; segment += 1) {
-    path += ` Q${segment * segmentWidth + segmentWidth / 2} 58 ${(segment + 1) * segmentWidth} 8`;
-    for (let bulbIndex = 1; bulbIndex < 6; bulbIndex += 1) {
-      const t = bulbIndex / 6;
-      const x = segment * segmentWidth + t * segmentWidth;
-      const y = 2 * t * (1 - t) * 58 + 8;
-      bulbs.push({ x, y, color: STRING_LIGHT_COLORS[index % STRING_LIGHT_COLORS.length], delay: (index % 7) * 0.35, id: index });
+    path += ` Q${segment * segmentWidth + segmentWidth / 2} 46 ${(segment + 1) * segmentWidth} 6`;
+    for (let starIndex = 1; starIndex < 4; starIndex += 1) {
+      const t = starIndex / 4;
+      stars.push({
+        x: segment * segmentWidth + t * segmentWidth,
+        y: 2 * t * (1 - t) * 40 + 6,
+        drop: index % 2 === 0 ? 22 : 34,
+        r: index % 3 === 1 ? 7 : 9,
+        color: STAR_COLORS[index % STAR_COLORS.length],
+        delay: (index % 5) * 0.4,
+        id: index,
+      });
       index += 1;
     }
   }
 
-  return { path, bulbs };
+  return { path, stars };
 }
 
-function PlansStringLights() {
+function PlansStarGarland() {
   const [width, setWidth] = useState(1200);
   useEffect(() => {
     const resize = () => setWidth(window.innerWidth);
@@ -45,21 +61,26 @@ function PlansStringLights() {
     return () => window.removeEventListener('resize', resize);
   }, []);
 
-  const { path, bulbs } = buildLights(width);
+  const { path, stars } = buildGarland(width);
   return (
     <svg className={styles.stringLights} viewBox={`0 0 ${width} 90`} preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-      <path d={path} fill="none" stroke="#0a1238" strokeWidth="2" />
-      {bulbs.map((bulb) => (
-        <g key={bulb.id} className={styles.bulb} style={{ animationDelay: `${bulb.delay}s` }}>
-          <circle cx={bulb.x} cy={bulb.y + 10} r="13" fill={bulb.color} opacity=".25" />
-          <path d={`M${bulb.x - 4} ${bulb.y + 4}h8l2 10a6 6 0 1 1-12 0z`} fill={bulb.color} />
+      <path d={path} fill="none" stroke="rgba(254,196,13,.45)" strokeWidth="1.5" />
+      {stars.map((star) => (
+        <g
+          key={star.id}
+          className={styles.hangingStar}
+          style={{ animationDelay: `${star.delay}s`, transformOrigin: `${star.x}px ${star.y}px` }}
+        >
+          <line x1={star.x} y1={star.y} x2={star.x} y2={star.y + star.drop - star.r} stroke="rgba(232,237,247,.45)" strokeWidth="1" />
+          <circle cx={star.x} cy={star.y + star.drop} r={star.r * 1.9} fill={star.color} opacity=".18" />
+          <path d={starPath(star.x, star.y + star.drop, star.r)} fill={star.color} />
         </g>
       ))}
     </svg>
   );
 }
 
-function EmberCanvas() {
+function ConfettiCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -70,7 +91,7 @@ function EmberCanvas() {
     let width = 0;
     let height = 0;
     let frame = 0;
-    const particles: { x: number; y: number; r: number; v: number; o: number }[] = [];
+    const pieces: { x: number; y: number; w: number; h: number; v: number; o: number; spin: number; angle: number; color: string }[] = [];
     const size = () => {
       const bounds = canvas.getBoundingClientRect();
       width = bounds.width;
@@ -79,26 +100,38 @@ function EmberCanvas() {
       canvas.height = Math.max(1, Math.round(height));
     };
     size();
-    for (let i = 0; i < 45; i += 1) {
-      particles.push({ x: Math.random() * width, y: Math.random() * height, r: Math.random() * 2.2 + 0.6, v: Math.random() * 0.5 + 0.2, o: Math.random() * Math.PI * 2 });
+    for (let i = 0; i < 55; i += 1) {
+      pieces.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        w: Math.random() * 4 + 3,
+        h: Math.random() * 6 + 5,
+        v: Math.random() * 0.6 + 0.35,
+        o: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.08,
+        angle: Math.random() * Math.PI,
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+      });
     }
 
     const draw = () => {
       context.clearRect(0, 0, width, height);
-      particles.forEach((particle) => {
-        particle.y -= particle.v;
-        particle.o += 0.03;
-        particle.x += Math.sin(particle.o) * 0.3;
-        if (particle.y < -5) {
-          particle.y = height + 5;
-          particle.x = Math.random() * width;
+      pieces.forEach((piece) => {
+        piece.y += piece.v;
+        piece.o += 0.02;
+        piece.x += Math.sin(piece.o) * 0.4;
+        piece.angle += piece.spin;
+        if (piece.y > height + 10) {
+          piece.y = -10;
+          piece.x = Math.random() * width;
         }
-        context.beginPath();
-        context.fillStyle = `rgba(255,205,90,${0.35 + Math.sin(particle.o) * 0.3})`;
-        context.shadowColor = '#ffb21f';
-        context.shadowBlur = 8;
-        context.arc(particle.x, particle.y, particle.r, 0, Math.PI * 2);
-        context.fill();
+        context.save();
+        context.translate(piece.x, piece.y);
+        context.rotate(piece.angle);
+        context.globalAlpha = 0.55;
+        context.fillStyle = piece.color;
+        context.fillRect(-piece.w / 2, (-piece.h / 2) * Math.abs(Math.cos(piece.o * 2)), piece.w, piece.h * Math.abs(Math.cos(piece.o * 2)) + 0.5);
+        context.restore();
       });
       frame = window.requestAnimationFrame(draw);
     };
@@ -114,32 +147,21 @@ function EmberCanvas() {
   return <canvas ref={canvasRef} className={styles.embers} aria-hidden="true" />;
 }
 
-function Diya() {
+function GiftBadge() {
   return (
-    <svg className={styles.diya} viewBox="0 0 60 60" aria-hidden="true">
-      <g className={styles.flame}>
-        <path d="M30 4c8 9 9 15 0 22-9-7-8-13 0-22z" fill="#ffb21f" />
-        <path d="M30 12c4 5 4 8 0 12-4-4-4-7 0-12z" fill="#fff3b0" />
-      </g>
-      <path d="M6 30h48c0 12-10 20-24 20S6 42 6 30z" fill="#c2561b" />
-      <path d="M6 30h48" stroke="#f6c453" strokeWidth="3" />
+    <svg className={styles.gift} viewBox="0 0 60 60" aria-hidden="true">
+      <path d="M30 17c-4-9-15-11-15-4 0 5 9 5 15 4z" fill="#ffd45a" />
+      <path d="M30 17c4-9 15-11 15-4 0 5-9 5-15 4z" fill="#fec40d" />
+      <rect x="10" y="26" width="40" height="26" rx="4" fill="#e8590c" />
+      <rect x="7" y="17" width="46" height="12" rx="3" fill="#f58020" />
+      <rect x="26" y="17" width="8" height="35" fill="#ffd45a" />
+      <circle cx="30" cy="17" r="4" fill="#fec40d" />
     </svg>
   );
 }
 
-function getCountdown(): Countdown {
-  const remaining = Math.max(0, COUNTDOWN_END - Date.now());
-  return [
-    Math.floor(remaining / 86_400_000),
-    Math.floor((remaining % 86_400_000) / 3_600_000),
-    Math.floor((remaining % 3_600_000) / 60_000),
-    Math.floor((remaining % 60_000) / 1000),
-  ];
-}
-
 export function PlansAndBatch() {
   const { batch, paymentConfig, hideTrialPromos, trialHref, dashboardHref, subscribeHref } = useHome();
-  const [countdown, setCountdown] = useState<Countdown>([0, 0, 0, 0]);
   const amount = batch?.subscription_amount_inr ?? paymentConfig?.amount_inr;
   const regularAmount = batch?.regular_amount_inr ?? paymentConfig?.regular_amount_inr;
   const offerActive = batch?.offer_active ?? paymentConfig?.offer_active;
@@ -147,35 +169,19 @@ export function PlansAndBatch() {
   const savings = showOffer ? regularAmount! - amount! : 0;
   const savingsPercent = showOffer ? Math.round((savings / regularAmount!) * 100) : 0;
 
-  useEffect(() => {
-    const tick = () => setCountdown(getCountdown());
-    tick();
-    const interval = window.setInterval(tick, 1000);
-    return () => window.clearInterval(interval);
-  }, []);
-
   return (
     <section
       id="plans"
       className={`${styles.plansSection} scroll-mt-[88px]`}
       aria-label="Plans and pricing"
     >
-      <EmberCanvas />
-      <PlansStringLights />
+      <ConfettiCanvas />
+      <PlansStarGarland />
       <div className={styles.inner}>
         <header className={styles.header}>
-          <div className={styles.eyebrow}>Pricing · Diwali Special</div>
-          <h2 className={styles.title}>Light up your career this <span className={styles.titleAccent}>Diwali</span></h2>
-          <p className={styles.subtitle}>Try the free trial first, then subscribe once to unlock the full placement cell, at our biggest festive price.</p>
-          <div className={styles.timer} aria-label="Offer countdown">
-            {countdown.map((value, index) => (
-              <div className={styles.timerBox} key={index}>
-                <b>{String(value).padStart(2, '0')}</b>
-                <small>{['Days', 'Hours', 'Mins', 'Secs'][index]}</small>
-              </div>
-            ))}
-          </div>
-          <div className={styles.timerLabel}>DIWALI OFFER ENDS IN</div>
+          <div className={styles.eyebrow}>Pricing · New Year Special</div>
+          <h2 className={styles.title}>Start <span className={styles.titleAccent}>2027</span> with an offer letter</h2>
+          <p className={styles.subtitle}>Try the free trial first, then subscribe once to unlock the full placement cell, at our biggest New Year price.</p>
         </header>
 
         <div className={styles.planGrid}>
@@ -202,9 +208,9 @@ export function PlansAndBatch() {
 
           <div className={styles.proShell}>
             <article className={`${styles.card} ${styles.proCard}`}>
-              <Diya />
+              <GiftBadge />
               <div className={styles.ribbon}>
-                {showOffer ? `🪔 ${(batch?.offer_name || 'DIWALI OFFER').toUpperCase()} · SAVE ${savingsPercent}%` : plans.full.ribbon}
+                {showOffer ? `🎉 ${(batch?.offer_name || 'NEW YEAR OFFER').toUpperCase()} · SAVE ${savingsPercent}%` : plans.full.ribbon}
               </div>
               <div className={`${styles.tag} ${styles.proTag}`}>Full placement cell</div>
               <h3 className={styles.cardTitle}>{plans.full.name}</h3>
@@ -235,7 +241,7 @@ export function PlansAndBatch() {
           </div>
         </div>
 
-        <div className={styles.trust}>✨ Limited Diwali seats · Wishing you a bright and successful career ✨</div>
+        <div className={styles.trust}>✨ Limited New Year seats · Here's to your placement in 2027 ✨</div>
       </div>
     </section>
   );

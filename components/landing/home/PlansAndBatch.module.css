@@ -22,10 +22,11 @@
   isolation: isolate;
   color: #fff;
   background:
-    radial-gradient(60% 50% at 20% 85%, rgba(245, 130, 31, .35), transparent 70%),
-    radial-gradient(50% 40% at 85% 20%, rgba(246, 196, 83, .18), transparent 70%),
-    linear-gradient(160deg, #0b1a4a 0%, #1c2f7a 55%, #2a2a7d 100%);
-  background-color: #0b1a4a;
+    radial-gradient(55% 45% at 50% 100%, rgba(254, 196, 13, .22), transparent 70%),
+    radial-gradient(45% 40% at 12% 20%, rgba(0, 162, 229, .16), transparent 70%),
+    radial-gradient(45% 40% at 88% 25%, rgba(255, 107, 139, .12), transparent 70%),
+    linear-gradient(170deg, #061233 0%, #0b1d4a 50%, #13285e 100%);
+  background-color: #061233;
   font-family: var(--font-plans-poppins), system-ui, sans-serif;
 }
 
@@ -63,8 +64,8 @@
   pointer-events: none;
 }
 
-.bulb {
-  animation: plans-twinkle 2.4s ease-in-out infinite;
+.hangingStar {
+  animation: plans-swing 3.2s ease-in-out infinite alternate, plans-twinkle 2.4s ease-in-out infinite;
 }
 
 .inner {
@@ -111,7 +112,7 @@
 
 .titleAccent {
   color: transparent;
-  background: linear-gradient(90deg, #ffe08a, #f6c453, #f5821f);
+  background: linear-gradient(90deg, #fff1b8, #fec40d, #f6a623);
   background-clip: text;
   -webkit-background-clip: text;
 }
@@ -124,51 +125,13 @@
   line-height: 1.6;
 }
 
-.timer {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  margin: 22px 0 8px;
-}
-
-.timerBox {
-  min-width: 62px;
-  padding: 10px 8px;
-  border: 1px solid rgba(246, 196, 83, .35);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .08);
-  text-align: center;
-  backdrop-filter: blur(6px);
-}
-
-.timerBox b {
-  display: block;
-  color: var(--plans-gold);
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-}
-
-.timerBox small {
-  color: #c3cdf0;
-  font-size: 10px;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-.timerLabel {
-  color: #c3cdf0;
-  font-size: 12px;
-  letter-spacing: .08em;
-  text-align: center;
-}
-
 .planGrid {
   display: grid;
   grid-template-columns: 1fr 1.05fr;
   align-items: stretch;
   gap: 32px;
   width: min(1000px, 100%);
-  margin-top: 28px;
+  margin-top: 44px;
   margin-right: auto;
   margin-left: auto;
 }
@@ -198,8 +161,8 @@
   flex-direction: column;
   padding: 2px;
   border-radius: 26px;
-  background: conic-gradient(from var(--plans-angle), #f6c453, #f5821f, #fff1b8, #f6c453);
-  box-shadow: 0 0 60px rgba(246, 196, 83, .45), 0 24px 60px rgba(0, 0, 0, .35);
+  background: conic-gradient(from var(--plans-angle), #fec40d, #e8edf7, #f6a623, #fff1b8, #fec40d);
+  box-shadow: 0 0 60px rgba(254, 196, 13, .4), 0 24px 60px rgba(0, 0, 0, .4);
   animation: plans-spin 5s linear infinite;
   transform: translateY(-10px);
   transition: transform .35s, box-shadow .35s;
@@ -373,18 +336,13 @@
   white-space: nowrap;
 }
 
-.diya {
+.gift {
   position: absolute;
-  top: -22px;
-  left: 24px;
-  width: 54px;
-  filter: drop-shadow(0 0 14px rgba(255, 170, 40, .9));
-}
-
-.flame {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: plans-flame 1.1s ease-in-out infinite alternate;
+  top: -26px;
+  left: 22px;
+  width: 50px;
+  filter: drop-shadow(0 0 14px rgba(254, 196, 13, .75));
+  animation: plans-bob 2.6s ease-in-out infinite;
 }
 
 .trust {
@@ -410,9 +368,13 @@
   0%, 100% { box-shadow: 0 10px 26px rgba(245, 130, 31, .5); }
   50% { box-shadow: 0 10px 38px rgba(245, 130, 31, .85); }
 }
-@keyframes plans-flame {
-  from { transform: scale(1, 1) rotate(-3deg); }
-  to { transform: scale(.88, 1.12) rotate(3deg); }
+@keyframes plans-swing {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(6deg); }
+}
+@keyframes plans-bob {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-5px) rotate(4deg); }
 }
 
 @media (max-width: 760px) {
@@ -421,7 +383,6 @@
   .planGrid { width: 100%; }
   .proShell { transform: none; }
   .proShell:hover { transform: translateY(-8px); }
-  .timerBox { min-width: 52px; }
   .inner { width: min(480px, 100%); }
   .planGrid { gap: 22px; margin-top: 24px; }
   .card { padding: 22px 20px; }
@@ -438,7 +399,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bulb, .proShell, .flame, .primaryButton, .primaryButton::after {
+  .hangingStar, .proShell, .gift, .primaryButton, .primaryButton::after {
     animation: none !important;
     transition: none !important;
   }
