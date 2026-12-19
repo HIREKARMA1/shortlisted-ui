@@ -73,7 +73,7 @@ export function isSeasonalHeroLocalDateActive(date = new Date()): boolean {
 }
 
 /**
- * Whether the Diwali seasonal hero should render.
+ * Whether the seasonal hero (New Year) should render when `seasonalHero.enabled` is true.
  * QA override: ?theme=diwali or ?theme=default (or ?theme=normal).
  */
 export function isSeasonalHeroActive(queryTheme?: string | null): boolean {
