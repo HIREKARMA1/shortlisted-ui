@@ -13,7 +13,19 @@ const OFFICE_MAPS_URL =
   'https://www.google.com/maps/place/HireKarma+Private+Limited/@20.383776281109,85.82036437501301,17z/data=!3m1!4b1!4m6!3m5!1s0x3a19096e0259fc7f:0x7ad66a4df8112eda!8m2!3d20.3837763!4d85.8229393!16s%2Fg%2F11s';
 
 const OFFICE_MAPS_EMBED_URL =
-  'https://www.google.com/maps?q=HireKarma+Private+Limited,+Raghunathpur,+Bhubaneswar&hl=en&z=16&output=embed';
+  'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3739.9763807315003!2d85.8203458793457!3d20.383863700000006!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a19096e0259fc7f%3A0x7ad66a4df8112eda!2sHireKarma%20Private%20Limited!5e0!3m2!1sen!2sin!4v1789020372578!5m2!1sen!2sin';
+
+// Static map for phones: a 4x2 mosaic of OpenStreetMap tiles (zoom 17) around the office.
+// Office = tile (96783, 57952) at fraction (0.1786, 0.7959). The mosaic starts two tiles to the
+// left of that tile, so the office sits at (2 + 0.1786) * 256 px across and 0.7959 * 256 px down.
+const MAP_TILE_SIZE = 256;
+const MAP_TILE_COLUMNS = [96781, 96782, 96783, 96784];
+const MAP_TILE_ROWS = [57952, 57953];
+const MAP_PIN_X = Math.round((2 + 0.1786) * MAP_TILE_SIZE);
+const MAP_PIN_Y = Math.round(0.7959 * MAP_TILE_SIZE);
+const MAP_TILES = MAP_TILE_ROWS.flatMap((y) =>
+  MAP_TILE_COLUMNS.map((x) => ({ x, y, src: `https://tile.openstreetmap.org/17/${x}/${y}.png` }))
+);
 
 function XLogo({ className, ...props }: LucideProps) {
   return (
@@ -151,14 +163,59 @@ export function SiteFooter() {
               aria-hidden="true"
             />
             <div className="w-full overflow-hidden rounded-lg border border-line-default bg-white sm:max-w-[260px]">
-              <iframe
-                title={t('landing.footer.mapTitle')}
-                src={OFFICE_MAPS_EMBED_URL}
-                className="h-36 w-full border-0"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                allowFullScreen
-              />
+              {/* The map always fills the whole box: the iframe is absolutely positioned to cover it. */}
+              <div className="relative h-52 w-full bg-surface-muted sm:h-36">
+                {/* Phones: a static map picture that always covers the whole box; tap opens Google Maps. */}
+                <a
+                  href={OFFICE_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={t('landing.footer.mapTitle')}
+                  className="absolute inset-0 block overflow-hidden sm:hidden"
+                >
+                  <div
+                    className="absolute left-1/2 top-1/2 grid w-[1024px] grid-cols-4"
+                    style={{ transform: `translate(-${MAP_PIN_X}px, -${MAP_PIN_Y}px)` }}
+                  >
+                    {MAP_TILES.map((tile) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={`${tile.x}-${tile.y}`}
+                        src={tile.src}
+                        alt=""
+                        width={MAP_TILE_SIZE}
+                        height={MAP_TILE_SIZE}
+                        draggable={false}
+                        loading="lazy"
+                        className="block h-[256px] w-[256px] max-w-none select-none"
+                      />
+                    ))}
+                  </div>
+                  <svg
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-9 w-9 -translate-x-1/2 -translate-y-full drop-shadow-md"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill="#e53935"
+                      d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7z"
+                    />
+                    <circle cx="12" cy="9" r="2.7" fill="#fff" />
+                  </svg>
+                  <span className="pointer-events-none absolute bottom-0 right-0 rounded-tl bg-white/85 px-1.5 py-0.5 text-[10px] leading-none text-ink-secondary">
+                    © OpenStreetMap contributors
+                  </span>
+                </a>
+                {/* Tablet and desktop: Google Maps. */}
+                <iframe
+                  title={t('landing.footer.mapTitle')}
+                  src={OFFICE_MAPS_EMBED_URL}
+                  className="absolute inset-0 hidden h-full w-full border-0 sm:block"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+              </div>
               <a
                 href={OFFICE_MAPS_URL}
                 target="_blank"

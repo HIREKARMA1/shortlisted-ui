@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import { Briefcase, ClipboardCheck, MessagesSquare, Trophy, User } from 'lucide-react';
+import { UserRound } from 'lucide-react';
 import { ctaLabel } from '@/lib/home/content';
 import { useTranslation } from '@/lib/i18n/context';
 import { useHome, type BatchInfo } from './HomeProvider';
@@ -32,14 +32,6 @@ function getSeatsAvailability(batch: BatchInfo | null, loading: boolean): SeatsA
     text: String(openSeats),
   };
 }
-
-const JOURNEY_STEPS = [
-  { label: 'Profile', Icon: User },
-  { label: 'Assessment', Icon: ClipboardCheck },
-  { label: 'Jobs', Icon: Briefcase },
-  { label: 'Interview', Icon: MessagesSquare },
-  { label: 'Offer', Icon: Trophy },
-] as const;
 
 const ROCKET_BURSTS = [
   { x: 300, y: 170, size: 440, color: '#fec40d', delay: 0 },
@@ -119,7 +111,7 @@ export function NewYearHero() {
   const filledSeats = openSeats !== null ? gridCapacity - openSeats : null;
 
   const virtualDeskValue = t('landing.stats.access.value');
-  const coordinatorValue = t('landing.impact.stats.coordinator.value').match(/^\d+/)?.[0] ?? '—';
+  const coordinatorValue = '4';
 
   const seatsCaption = batchLoading
     ? 'CHECKING'
@@ -212,7 +204,7 @@ export function NewYearHero() {
               <span className={styles['ny-gold']}>placement chapter.</span>
             </h1>
             <p className={styles['ny-lead']}>
-              Subscribe once. Join a curated batch of 12 – get AI-matched jobs from top companies, 24/7
+              Subscribe once. Join a curated batch of {gridCapacity} – get AI-matched jobs from top companies, 24/7
               application tracking and a human coordinator focused on your placement every day.
             </p>
             <div className={styles['ny-actions']}>
@@ -234,7 +226,7 @@ export function NewYearHero() {
             <header className={styles['ny-card-header']}>
               <div>
                 <p className={styles['ny-card-kicker']}>Active cohort</p>
-                <h2 className={styles['ny-card-title']}>Cohort-1</h2>
+                <h2 className={styles['ny-card-title']}>{batch?.batch_name || 'Current cohort'}</h2>
               </div>
               <div
                 className={styles['ny-seats-block']}
@@ -262,7 +254,9 @@ export function NewYearHero() {
             </header>
 
             <div className={styles['ny-coordinator']}>
-              <span className={styles['ny-coordinator-icon']} aria-hidden="true" />
+              <span className={styles['ny-coordinator-icon']} aria-hidden="true">
+                <UserRound size={20} strokeWidth={2} />
+              </span>
               <div className={styles['ny-coordinator-meta']}>
                 <p className={styles['ny-coordinator-kicker']}>Primary lead</p>
                 <p className={styles['ny-coordinator-name']}>Placement coordinator</p>
@@ -297,36 +291,33 @@ export function NewYearHero() {
           </aside>
         </div>
 
-        <section className={styles['ny-journey']} aria-labelledby="ny-journey-title">
-          <div className={styles['ny-journey-head']}>
-            <span className={styles['ny-journey-kicker']}>60 days</span>
-            <h2 className={styles['ny-journey-title']} id="ny-journey-title">Your placement journey</h2>
-            <p className={styles['ny-journey-sub']}>From profile to offer letter</p>
+        {/* Placement Pass — temporarily hidden
+        <section className={styles['ny-pass']} aria-labelledby="ny-journey-title">
+          <h2 className="sr-only" id="ny-journey-title">
+            Your placement journey
+          </h2>
+          <div className={styles['ny-pass-stub']}>
+            <span className={styles['ny-pass-days']}>60</span>
+            <span className={styles['ny-pass-days-label']}>Days</span>
+            <span className={styles['ny-pass-year']}>2027</span>
           </div>
-          <div className={styles['ny-journey-path']}>
-            <span className={styles['ny-track']} aria-hidden="true">
-              <span className={styles['ny-track-fill']} />
-            </span>
-            <ol className={styles['ny-journey-steps']}>
-              {JOURNEY_STEPS.map(({ label, Icon }, index) => {
-                const isGoal = index === JOURNEY_STEPS.length - 1;
-                return (
-                  <li
-                    key={label}
-                    className={`${styles['ny-journey-step']} ${isGoal ? styles['ny-step-goal'] : ''}`}
-                    style={{ '--i': index } as CSSProperties}
-                  >
-                    <span className={styles['ny-step-icon']}>
-                      <Icon aria-hidden strokeWidth={2.2} />
-                      <span className={styles['ny-step-num']}>{index + 1}</span>
-                    </span>
-                    <span className={styles['ny-step-label']}>{label}</span>
-                  </li>
-                );
-              })}
-            </ol>
+          <span className={styles['ny-pass-perf']} aria-hidden="true" />
+          <ol className={styles['ny-pass-milestones']}>
+            {['Profile', 'Assessment', 'Jobs', 'Interview'].map((label, index) => (
+              <li key={label} className={styles['ny-pass-step']} style={{ '--i': index } as CSSProperties}>
+                <span className={styles['ny-pass-icon']} />
+                <span className={styles['ny-pass-label']}>{label}</span>
+              </li>
+            ))}
+          </ol>
+          <span className={styles['ny-pass-perf']} aria-hidden="true" />
+          <div className={styles['ny-pass-seal']} style={{ '--i': 4 } as CSSProperties}>
+            <span className={styles['ny-pass-seal-icon']} />
+            <span className={styles['ny-pass-seal-title']}>Offer</span>
+            <span className={styles['ny-pass-seal-sub']}>letter</span>
           </div>
         </section>
+        */}
       </div>
 
       <div className={styles['ny-stats-bar']}>

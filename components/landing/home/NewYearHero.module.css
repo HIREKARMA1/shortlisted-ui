@@ -50,12 +50,12 @@
   z-index: 2;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 56px clamp(20px, 7.5vw, 96px) 22px;
+  padding: 56px clamp(16px, 2vw, 24px) 40px;
 }
 
 .ny-grid {
   display: grid;
-  grid-template-columns: minmax(0, 640px) 376px;
+  grid-template-columns: minmax(0, 1fr) 376px;
   justify-content: space-between;
   column-gap: 72px;
   align-items: start;
@@ -100,6 +100,7 @@
   line-height: 1.55;
   color: rgba(255, 255, 255, 0.93);
   margin: 0;
+  max-width: 620px;
 }
 
 .ny-actions {
@@ -243,20 +244,9 @@
   border-radius: 50%;
   background: #1b52a4;
   flex-shrink: 0;
-  position: relative;
-}
-
-.ny-coordinator-icon::after {
-  content: '';
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  width: 12px;
-  height: 12px;
-  margin-left: -6px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 14px 0 -5px #fff;
+  display: grid;
+  place-items: center;
+  color: #fff;
 }
 
 .ny-coordinator-meta {
@@ -374,190 +364,203 @@
   flex-shrink: 0;
 }
 
-.ny-journey {
+.ny-pass {
+  --pass-ink: #14204a;
+  --pass-mute: #5d6a8c;
+  --pass-gold: #d4a017;
   position: relative;
-  margin-top: 36px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 40px;
-  padding: 18px 32px;
-  border-radius: 20px;
+  width: fit-content;
+  max-width: min(720px, 100%);
+  margin: 36px auto 0;
+  display: flex;
+  align-items: stretch;
   overflow: hidden;
-  background: linear-gradient(135deg, rgba(10, 26, 68, 0.82), rgba(18, 40, 94, 0.58));
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 18px 40px rgba(2, 8, 28, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow:
+    0 14px 36px rgba(2, 8, 28, 0.28),
+    0 0 0 1px rgba(212, 160, 23, 0.22);
+  animation: ny-pass-in 0.55s 0.15s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
 
-.ny-journey::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 24px;
-  right: 24px;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #fec40d, transparent);
-}
-
-.ny-journey-head {
+.ny-pass-stub {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: center;
   gap: 2px;
-}
-
-.ny-journey-kicker {
-  padding: 3px 10px;
-  border-radius: 99px;
-  background: rgba(254, 196, 13, 0.14);
-  color: #fec40d;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.ny-journey-title {
-  margin: 6px 0 0;
+  min-width: 78px;
+  padding: 14px 16px;
   color: #fff;
-  font-size: 17px;
+  background: linear-gradient(165deg, #0b1d4a 0%, #1b52a4 100%);
+}
+
+.ny-pass-days {
+  font-size: 28px;
   font-weight: 800;
-  line-height: 1.25;
-  white-space: nowrap;
+  line-height: 1;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
 }
 
-.ny-journey-sub {
-  margin: 0;
-  color: #b9c6e4;
-  font-size: 12.5px;
-  font-weight: 500;
+.ny-pass-days-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
 }
 
-.ny-journey-path {
-  position: relative;
-}
-
-.ny-track {
-  position: absolute;
-  top: 21px;
-  left: 10%;
-  right: 10%;
-  height: 3px;
-  border-radius: 3px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.ny-track-fill {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, #fec40d, #f58020, #fec40d);
-  transform-origin: left center;
-  animation: ny-track-fill 1.6s 0.4s cubic-bezier(0.4, 0, 0.2, 1) backwards;
-}
-
-.ny-journey-steps {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ny-journey-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-  animation: ny-step-in 0.5s calc(var(--i, 0) * 0.12s + 0.3s) cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
-}
-
-.ny-step-icon {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #0e2457;
-  border: 1.5px solid rgba(254, 196, 13, 0.55);
+.ny-pass-year {
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid rgba(254, 196, 13, 0.55);
   color: #fec40d;
-  box-shadow: 0 0 0 5px rgba(10, 26, 68, 0.95);
-  transition: transform 0.25s, box-shadow 0.25s;
-}
-
-.ny-step-icon svg {
-  width: 20px;
-  height: 20px;
-}
-
-.ny-journey-step:hover .ny-step-icon {
-  transform: translateY(-3px);
-  box-shadow: 0 0 0 5px rgba(10, 26, 68, 0.95), 0 8px 20px rgba(254, 196, 13, 0.35);
-}
-
-.ny-step-num {
-  position: absolute;
-  top: -4px;
-  right: -6px;
-  width: 18px;
-  height: 18px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #fec40d;
-  color: #0b1d4a;
   font-size: 10px;
   font-weight: 800;
-  box-shadow: 0 0 0 2px #0e2457;
+  letter-spacing: 0.12em;
 }
 
-.ny-step-label {
-  color: #e8eefc;
-  font-size: 13px;
+.ny-pass-perf {
+  position: relative;
+  width: 14px;
+  flex: none;
+  background:
+    radial-gradient(circle at 0 50%, transparent 6px, #fff 6.5px) left center / 14px 18px repeat-y,
+    radial-gradient(circle at 100% 50%, transparent 6px, #fff 6.5px) right center / 14px 18px repeat-y;
+  background-color: transparent;
+}
+
+.ny-pass-perf::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 50%;
+  width: 0;
+  border-left: 1.5px dashed rgba(212, 160, 23, 0.55);
+  transform: translateX(-50%);
+}
+
+.ny-pass-milestones {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 12px 8px;
+  list-style: none;
+  min-width: 0;
+}
+
+.ny-pass-step {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 72px;
+  padding: 4px 10px;
+  text-align: center;
+  animation: ny-pass-step-in 0.4s calc(var(--i, 0) * 0.08s + 0.25s) cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+.ny-pass-step + .ny-pass-step::before {
+  content: '';
+  position: absolute;
+  top: 18%;
+  bottom: 18%;
+  left: 0;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, var(--pass-gold), transparent);
+}
+
+.ny-pass-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid #c9d3ea;
+  color: #1b52a4;
+  background: #f7f9fd;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.ny-pass-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ny-pass-step:hover .ny-pass-icon {
+  transform: translateY(-2px);
+  border-color: var(--pass-gold);
+}
+
+.ny-pass-label {
+  color: var(--pass-ink);
+  font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;
 }
 
-.ny-step-goal .ny-step-icon {
-  background: linear-gradient(135deg, #ffe08a, #fec40d 50%, #f58020);
-  border-color: #fff1b8;
+.ny-pass-seal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 88px;
+  padding: 14px 16px;
   color: #3a2400;
-  animation: ny-goal-pulse 2.4s ease-in-out 2s infinite;
+  background: linear-gradient(155deg, #fff1b8 0%, #fec40d 55%, #e0a20a 100%);
+  animation: ny-pass-step-in 0.4s 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
 
-.ny-step-goal .ny-step-num {
-  background: #fff;
+.ny-pass-seal-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  color: #3a2400;
 }
 
-.ny-step-goal .ny-step-label {
-  color: #fec40d;
+.ny-pass-seal-icon svg {
+  width: 16px;
+  height: 16px;
 }
 
-@keyframes ny-track-fill {
-  from {
-    transform: scaleX(0);
-  }
+.ny-pass-seal-title {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-@keyframes ny-step-in {
+.ny-pass-seal-sub {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+@keyframes ny-pass-in {
   from {
     opacity: 0;
     transform: translateY(10px);
   }
 }
 
-@keyframes ny-goal-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 5px rgba(10, 26, 68, 0.95), 0 0 0 5px rgba(254, 196, 13, 0.45);
-  }
-  50% {
-    box-shadow: 0 0 0 5px rgba(10, 26, 68, 0.95), 0 0 0 14px rgba(254, 196, 13, 0);
+@keyframes ny-pass-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }
 
@@ -749,6 +752,7 @@
   z-index: 3;
   width: 100%;
   flex-shrink: 0;
+  margin-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(7, 25, 54, 0.8);
   backdrop-filter: blur(12px);
@@ -823,15 +827,14 @@
     font-size: 40px;
   }
 
-  .ny-journey {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    padding: 18px 16px;
+  .ny-pass {
+    width: 100%;
+    max-width: 100%;
   }
 
-  .ny-journey-head {
-    align-items: center;
-    text-align: center;
+  .ny-pass-step {
+    min-width: 0;
+    padding: 4px 6px;
   }
 }
 
@@ -879,31 +882,78 @@
     font-size: 10px;
   }
 
-  .ny-journey {
-    padding: 16px 10px;
+  .ny-pass {
+    flex-wrap: wrap;
+    border-radius: 12px;
   }
 
-  .ny-step-icon {
-    width: 36px;
-    height: 36px;
+  .ny-pass-stub {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-direction: row;
+    gap: 8px;
+    padding: 10px 14px;
   }
 
-  .ny-step-icon svg {
-    width: 16px;
-    height: 16px;
+  .ny-pass-days {
+    font-size: 22px;
   }
 
-  .ny-step-num {
-    width: 16px;
-    height: 16px;
-    font-size: 9px;
+  .ny-pass-year {
+    margin-top: 0;
+    margin-left: auto;
   }
 
-  .ny-track {
-    top: 17px;
+  .ny-pass-perf {
+    display: none;
   }
 
-  .ny-step-label {
-    font-size: 11px;
+  .ny-pass-milestones {
+    flex: 1 1 100%;
+    order: 3;
+    padding: 10px 6px 12px;
+    border-top: 1px solid #e8edf7;
+  }
+
+  .ny-pass-step {
+    min-width: 0;
+    padding: 2px 4px;
+    gap: 4px;
+  }
+
+  .ny-pass-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .ny-pass-icon svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .ny-pass-label {
+    font-size: 10px;
+  }
+
+  .ny-pass-seal {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-direction: row;
+    gap: 6px;
+    padding: 10px 14px;
+  }
+
+  .ny-pass-seal-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .ny-pass-seal-title {
+    margin-top: 0;
+    font-size: 12px;
+  }
+
+  .ny-pass-seal-sub {
+    display: none;
   }
 }

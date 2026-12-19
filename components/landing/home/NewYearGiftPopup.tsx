@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Mous
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { isSeasonalHeroLocalDateActive } from '@/lib/home/content';
+import { TERMS_URL } from '@/lib/legal-links';
 import { useHome, type BatchInfo, type PaymentConfig } from './HomeProvider';
 import styles from './NewYearGiftPopup.module.css';
 
@@ -35,8 +36,10 @@ function getOffer(batch: BatchInfo | null, paymentConfig: PaymentConfig | null) 
   const regularAmount = batch?.regular_amount_inr ?? paymentConfig?.regular_amount_inr;
   const offerActive = batch?.offer_active ?? paymentConfig?.offer_active;
   if (!offerActive || amount == null || regularAmount == null || regularAmount <= amount) return null;
-  const savings = regularAmount - amount;
-  return { amount, regularAmount, savings, savingsPercent: Math.round((savings / regularAmount) * 100) };
+  // Split-fee enrollment: `amount` is paid now, the rest of the program fee after placement.
+  const remaining = regularAmount - amount;
+  // Only label the split as 50% when it really is an even split.
+  return { amount, regularAmount, remaining, evenSplit: amount === remaining };
 }
 
 function prefersReducedMotion() {
@@ -403,47 +406,47 @@ export function NewYearGiftPopup() {
               <svg width="11" height="11" aria-hidden="true">
                 <use href="#ny-star" />
               </svg>
-              Happy New Year
+              {batch?.offer_name || 'New Year Offer'}
               <svg width="11" height="11" aria-hidden="true">
                 <use href="#ny-star" />
               </svg>
             </div>
-            <h2 className={styles['ny-big']} id="ny-card-title">
-              {offer.savingsPercent}%<small>off</small>
+            <h2 className={`${styles['ny-big']} ${styles['ny-bigtext']}`} id="ny-card-title">
+              Start for {formatRupees(offer.amount)}
             </h2>
-            <p>Start 2027 with an offer letter.</p>
+            <p>Pay the rest only after you&apos;re placed.</p>
+            <p className={styles['ny-head-sub']}>Start 2027 with an offer letter.</p>
           </div>
           <div className={`${styles['ny-body']} ${styles['ny-stg']}`}>
             <div className={styles['ny-price']} style={{ '--i': 0 } as CSSProperties}>
-              <div className={styles['ny-cell']}>
-                <span>Regular price</span>
-                <s>{formatRupees(offer.regularAmount)}</s>
+              <div className={`${styles['ny-cell']} ${styles['ny-new']}`}>
+                <span>Today</span>
+                <b>{formatRupees(offer.amount)}</b>
+                <small>{offer.evenSplit ? '50% · Seat confirmed' : 'Confirms your seat'}</small>
               </div>
               <svg
                 className={styles['ny-arrow']}
-                width="18"
-                height="18"
+                width="22"
+                height="22"
                 viewBox="0 0 18 18"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="2.6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
               >
                 <path d="M5 3l6 6-6 6" />
               </svg>
-              <div className={`${styles['ny-cell']} ${styles['ny-new']}`}>
-                <em className={styles['ny-tag']}>Save {offer.savingsPercent}%</em>
-                <span>New Year price</span>
-                <b>{formatRupees(offer.amount)}</b>
+              <div className={styles['ny-cell']}>
+                <span>After placement</span>
+                <b>{formatRupees(offer.remaining)}</b>
+                <small>{offer.evenSplit ? '50% · Once placed' : "Once you're placed"}</small>
               </div>
             </div>
             <div className={styles['ny-save']} style={{ '--i': 1 } as CSSProperties}>
-              <svg width="16" height="16" aria-hidden="true">
-                <use href="#ny-ck" />
-              </svg>
-              You save {formatRupees(offer.savings)} on your enrollment
+              <span>Total program fee</span>
+              <b>{formatRupees(offer.regularAmount)}</b>
             </div>
             <ul className={styles['ny-list']} style={{ '--i': 2 } as CSSProperties}>
               <li>
@@ -490,7 +493,11 @@ export function NewYearGiftPopup() {
               <button className={styles['ny-later']} type="button" onClick={close}>
                 Maybe later
               </button>
-              <p className={styles['ny-fine']}>Terms shown at checkout.</p>
+              <p className={styles['ny-fine']}>Remaining fee is payable upon confirmed placement.{' '}
+                <Link href={TERMS_URL} className={styles['ny-fine-link']}>
+                  Terms &amp; Conditions
+                </Link>
+              </p>
             </div>
           </div>
         </section>

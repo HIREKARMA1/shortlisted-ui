@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import { plans } from '@/lib/home/content';
 import { TERMS_URL } from '@/lib/legal-links';
 import { useHome } from './HomeProvider';
@@ -160,14 +160,20 @@ function GiftBadge() {
   );
 }
 
+function formatInr(value: number) {
+  return `₹${value.toLocaleString('en-IN')}`;
+}
+
 export function PlansAndBatch() {
   const { batch, paymentConfig, hideTrialPromos, trialHref, dashboardHref, subscribeHref } = useHome();
   const amount = batch?.subscription_amount_inr ?? paymentConfig?.amount_inr;
   const regularAmount = batch?.regular_amount_inr ?? paymentConfig?.regular_amount_inr;
   const offerActive = batch?.offer_active ?? paymentConfig?.offer_active;
   const showOffer = Boolean(offerActive && amount != null && regularAmount != null && regularAmount > amount);
-  const savings = showOffer ? regularAmount! - amount! : 0;
-  const savingsPercent = showOffer ? Math.round((savings / regularAmount!) * 100) : 0;
+  // Split-fee enrollment: `amount` is paid now, the rest of the program fee after placement.
+  const remaining = showOffer ? regularAmount! - amount! : 0;
+  // Only label the split as 50% when it really is an even split.
+  const evenSplit = showOffer && amount === remaining;
 
   return (
     <section
@@ -181,7 +187,7 @@ export function PlansAndBatch() {
         <header className={styles.header}>
           <div className={styles.eyebrow}>Pricing · New Year Special</div>
           <h2 className={styles.title}>Start <span className={styles.titleAccent}>2027</span> with an offer letter</h2>
-          <p className={styles.subtitle}>Try the free trial first, then subscribe once to unlock the full placement cell, at our biggest New Year price.</p>
+          <p className={styles.subtitle}>Try the free trial first, then enrol with a small payment now and pay the rest only after you&apos;re placed.</p>
         </header>
 
         <div className={styles.planGrid}>
@@ -210,15 +216,43 @@ export function PlansAndBatch() {
             <article className={`${styles.card} ${styles.proCard}`}>
               <GiftBadge />
               <div className={styles.ribbon}>
-                {showOffer ? `🎉 ${(batch?.offer_name || 'NEW YEAR OFFER').toUpperCase()} · SAVE ${savingsPercent}%` : plans.full.ribbon}
+                {showOffer ? `🎉 ${(batch?.offer_name || 'NEW YEAR OFFER').toUpperCase()}` : plans.full.ribbon}
               </div>
               <div className={`${styles.tag} ${styles.proTag}`}>Full placement cell</div>
               <h3 className={styles.cardTitle}>{plans.full.name}</h3>
-              <div className={styles.price}>
-                {showOffer && <span className={styles.oldPrice}>₹{regularAmount!.toLocaleString('en-IN')}</span>}
-                <span className={styles.priceBig}>{amount != null ? `₹${amount.toLocaleString('en-IN')}` : 'At checkout'}</span>
-              </div>
-              {showOffer && <span className={styles.save}>You save ₹{savings.toLocaleString('en-IN')} with this offer</span>}
+              {showOffer ? (
+                <>
+                  <div className={styles.price}>
+                    <span className={`${styles.priceBig} ${styles.offerHeadline}`}>
+                      Start for {formatInr(amount!)}
+                    </span>
+                  </div>
+                  <p className={styles.offerSub}>
+                    <span className={styles.wideOnly}>Pay the rest after placement</span>
+                    <span className={styles.narrowOnly}>Rest after placement</span> · Total{' '}
+                    <b>{formatInr(regularAmount!)}</b>
+                  </p>
+                  <div className={styles.split}>
+                    <div className={`${styles.splitCell} ${styles.splitNow}`}>
+                      <span>
+                        Today {evenSplit && <em className={styles.splitPct}>50%</em>}
+                      </span>
+                      <b>{formatInr(amount!)}</b>
+                    </div>
+                    <ChevronRight className={styles.splitArrow} aria-hidden />
+                    <div className={styles.splitCell}>
+                      <span>
+                        After placement {evenSplit && <em className={styles.splitPct}>50%</em>}
+                      </span>
+                      <b>{formatInr(remaining)}</b>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className={styles.price}>
+                  <span className={styles.priceBig}>{amount != null ? formatInr(amount) : 'At checkout'}</span>
+                </div>
+              )}
               <ul className={styles.featureList}>
                 {plans.full.items.map((item) => (
                   <li className={styles.featureItem} key={item}>
