@@ -71,6 +71,7 @@ export function NewYearGiftPopup() {
   const prevOverflowRef = useRef('');
   const overlayRef = useRef<HTMLDivElement>(null);
   const giftStageRef = useRef<HTMLElement>(null);
+  const giftCloseRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const giftRef = useRef<HTMLButtonElement>(null);
   const unwrapRef = useRef<HTMLButtonElement>(null);
@@ -227,6 +228,7 @@ export function NewYearGiftPopup() {
       const dialog = stageRef.current === 'card' ? cardRef.current : giftStageRef.current;
       if (!dialog) return;
       const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (stageRef.current === 'gift' && giftCloseRef.current) focusable.unshift(giftCloseRef.current);
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -298,6 +300,12 @@ export function NewYearGiftPopup() {
           </symbol>
         </svg>
 
+        {stage === 'gift' && (
+          <button ref={giftCloseRef} className={styles['ny-x']} type="button" aria-label="Close" onClick={close}>
+            <CloseIcon />
+          </button>
+        )}
+
         <section
           ref={giftStageRef}
           className={`${styles['ny-gstage']} ${giftOpen ? styles['ny-out'] : ''}`}
@@ -306,9 +314,6 @@ export function NewYearGiftPopup() {
           aria-labelledby="ny-gift-title"
           hidden={stage !== 'gift'}
         >
-          <button className={styles['ny-x']} type="button" aria-label="Close" onClick={close}>
-            <CloseIcon />
-          </button>
           <div className={styles['ny-rays']} aria-hidden="true" />
           <button
             ref={giftRef}
