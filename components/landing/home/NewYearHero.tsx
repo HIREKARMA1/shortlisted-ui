@@ -148,7 +148,7 @@ export function NewYearHero() {
               style={
                 {
                   left: `${burst.x - 1}px`,
-                  '--h': `-${560 - burst.y}px`,
+                  '--h': `calc(${burst.y}px - 100cqh)`,
                   animationDelay: `${burst.delay}s`,
                 } as CSSProperties
               }
@@ -330,11 +330,11 @@ export function NewYearHero() {
                 aria-label="Loading batch capacity"
               />
             ) : (
-              <dd className="inline-block min-w-[3ch] text-center text-[26px] font-extrabold leading-none tracking-tight text-white tabular-nums sm:text-left">
+              <dd className={`${styles['ny-stat-value']} inline-block min-w-[3ch] text-center text-[26px] font-extrabold leading-none tracking-tight text-white tabular-nums sm:text-left`}>
                 {batchCapacity ?? '—'}
               </dd>
             )}
-            <p className="mt-1 text-[13px] font-medium leading-snug text-white/95">Students per batch</p>
+            <p className={`${styles['ny-stat-label']} mt-1 text-[13px] font-medium leading-snug text-white/95`}>Students per batch</p>
           </div>
 
           <div className="min-w-0 text-center sm:text-left even:border-l even:border-white/20 even:pl-3 lg:border-l lg:pl-6">
@@ -342,39 +342,39 @@ export function NewYearHero() {
             {seatsAvailability.status === 'loading' ? (
               <div className="flex flex-col items-center sm:items-start">
                 <div className="h-7 w-[3ch] animate-pulse rounded bg-white/20" />
-                <p className="mt-1 text-[13px] font-medium leading-snug text-white/95">Checking availability...</p>
+                <p className={`${styles['ny-stat-label']} mt-1 text-[13px] font-medium leading-snug text-white/95`}>Checking availability...</p>
               </div>
             ) : seatsAvailability.status === 'available' ? (
               <>
-                <dd className="inline-block min-w-[3ch] text-center text-[26px] font-extrabold leading-none tracking-tight text-white tabular-nums sm:text-left">
+                <dd className={`${styles['ny-stat-value']} inline-block min-w-[3ch] text-center text-[26px] font-extrabold leading-none tracking-tight text-white tabular-nums sm:text-left`}>
                   {availableSeatCount}
                 </dd>
-                <p className="mt-1 text-[13px] font-medium leading-snug text-white/95">Seats open</p>
+                <p className={`${styles['ny-stat-label']} mt-1 text-[13px] font-medium leading-snug text-white/95`}>Seats open</p>
               </>
             ) : (
               <>
-                <dd className="text-[22px] font-extrabold leading-none tracking-tight text-[#ffd36b] sm:text-[26px]">
+                <dd className={`${styles['ny-stat-value']} text-[22px] font-extrabold leading-none tracking-tight text-[#ffd36b] sm:text-[26px]`}>
                   Limited seats
                 </dd>
-                <p className="mt-1 text-[13px] font-medium leading-snug text-white/95">Seats open</p>
+                <p className={`${styles['ny-stat-label']} mt-1 text-[13px] font-medium leading-snug text-white/95`}>Seats open</p>
               </>
             )}
           </div>
 
           <div className="min-w-0 border-t border-white/20 pt-3 text-center sm:text-left even:border-l even:pl-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
             <dt className="sr-only">Virtual placement desk</dt>
-            <dd className="text-[26px] font-extrabold leading-none tracking-tight text-white tabular-nums">
+            <dd className={`${styles['ny-stat-value']} text-[26px] font-extrabold leading-none tracking-tight text-white tabular-nums`}>
               {virtualDeskValue}
             </dd>
-            <p className="mt-1 text-[13px] font-medium leading-snug text-white/95">Virtual placement desk</p>
+            <p className={`${styles['ny-stat-label']} mt-1 text-[13px] font-medium leading-snug text-white/95`}>Virtual placement desk</p>
           </div>
 
           <div className="min-w-0 border-t border-white/20 pt-3 text-center sm:text-left even:border-l even:pl-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
             <dt className="sr-only">Coordinator</dt>
-            <dd className="text-[26px] font-extrabold leading-none tracking-tight text-white tabular-nums">
+            <dd className={`${styles['ny-stat-value']} text-[26px] font-extrabold leading-none tracking-tight text-white tabular-nums`}>
               {coordinatorValue}
             </dd>
-            <p className="mt-1 text-[13px] font-medium leading-snug text-white/95">Coordinator</p>
+            <p className={`${styles['ny-stat-label']} mt-1 text-[13px] font-medium leading-snug text-white/95`}>Coordinator</p>
           </div>
         </dl>
       </div>
