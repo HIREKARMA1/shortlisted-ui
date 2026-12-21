@@ -354,7 +354,7 @@ export function PlacementDeskSection() {
   ];
 
   return (
-    <section id="desk" className="scroll-mt-[88px] w-full bg-[#F7F9FC] py-14" aria-label="Placement desk tools">
+    <section id="desk" className="scroll-mt-[88px] w-full bg-[#F7F9FC] pb-14 pt-14 lg:pt-10" aria-label="Placement desk tools">
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
         <Reveal>
           <SectionHeading
