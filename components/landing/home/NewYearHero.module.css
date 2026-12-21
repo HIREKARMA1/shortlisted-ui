@@ -36,6 +36,7 @@
   height: 560px;
   transform: translateX(-50%);
   pointer-events: none;
+  container-type: size;
 }
 
 @media (max-width: 900px) {
@@ -575,7 +576,8 @@
 
 .ny-rk {
   position: absolute;
-  top: 560px;
+  top: auto;
+  bottom: 0;
   width: 3px;
   height: 70px;
   border-radius: 3px;
@@ -955,5 +957,207 @@
 
   .ny-pass-seal-sub {
     display: none;
+  }
+}
+
+/* Desktop: fill the first screen and scale the three hero blocks slightly. */
+@media (min-width: 1024px) {
+  .ny-hero {
+    min-height: calc(100vh - 72px);
+    min-height: calc(100dvh - 72px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .ny-stage {
+    width: min(1280px, 100%);
+    height: 100%;
+  }
+
+  .ny-inner {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 1320px;
+    padding-top: clamp(20px, 3.6dvh, 36px);
+    padding-bottom: clamp(16px, 2.4dvh, 28px);
+  }
+
+  .ny-grid {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+    column-gap: clamp(36px, 4.5vw, 72px);
+    align-items: center;
+  }
+
+  .ny-copy {
+    margin-top: 0;
+    gap: clamp(16px, 2dvh, 22px);
+  }
+
+  .ny-script {
+    font-size: clamp(68px, min(5.8vw, 8.2dvh), 80px);
+  }
+
+  .ny-h1 {
+    font-size: clamp(56px, min(5vw, 7dvh), 66px);
+  }
+
+  .ny-lead {
+    max-width: 720px;
+    font-size: clamp(18px, 2.1dvh, 20px);
+    line-height: 1.55;
+  }
+
+  .ny-actions {
+    margin-top: 12px;
+    gap: 16px;
+  }
+
+  .ny-btn-primary,
+  .ny-btn-ghost {
+    height: 56px;
+    padding: 0 32px;
+    border-radius: 28px;
+    font-size: 17px;
+  }
+
+  .ny-card {
+    width: min(420px, 100%);
+    padding: clamp(20px, 2.4dvh, 24px);
+    border-radius: 26px;
+  }
+
+  .ny-card-title {
+    font-size: clamp(26px, 3dvh, 30px);
+  }
+
+  .ny-seats-num {
+    font-size: clamp(30px, 3.4dvh, 34px);
+  }
+
+  .ny-coordinator {
+    margin-top: 14px;
+    padding: 12px 14px;
+  }
+
+  .ny-seat-grid {
+    margin-top: 14px;
+    gap: 10px;
+  }
+
+  .ny-seat-tile {
+    height: clamp(52px, 6dvh, 60px);
+  }
+
+  .ny-status-row {
+    margin-top: 14px;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+
+  .ny-stats-bar {
+    width: 100%;
+    margin-top: auto;
+    margin-bottom: 0;
+    padding-top: clamp(14px, 1.8dvh, 18px);
+    padding-bottom: clamp(16px, 2.2dvh, 22px);
+  }
+
+  .ny-stat-value {
+    font-size: clamp(28px, 3.2dvh, 32px) !important;
+  }
+
+  .ny-stat-label {
+    font-size: clamp(13px, 1.5dvh, 15px) !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .ny-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+    column-gap: 36px;
+  }
+
+  .ny-card {
+    width: min(380px, 100%);
+  }
+
+  .ny-h1 {
+    font-size: clamp(46px, 4.8vw, 56px);
+  }
+
+  .ny-script {
+    font-size: clamp(56px, 5.6vw, 70px);
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 800px) {
+  .ny-inner {
+    padding-top: clamp(12px, 2.2dvh, 20px);
+    padding-bottom: clamp(12px, 1.8dvh, 16px);
+  }
+
+  .ny-stats-bar {
+    margin-top: auto;
+  }
+
+  .ny-script {
+    font-size: clamp(44px, 6.2dvh, 54px);
+  }
+
+  .ny-h1 {
+    font-size: clamp(40px, 5.8dvh, 50px);
+  }
+
+  .ny-lead {
+    font-size: 16px;
+  }
+
+  .ny-btn-primary,
+  .ny-btn-ghost {
+    height: 48px;
+    font-size: 15px;
+  }
+
+  .ny-card {
+    padding: 18px;
+  }
+
+  .ny-seat-tile {
+    height: clamp(44px, 5.8dvh, 52px);
+  }
+
+  .ny-stats-bar {
+    padding-top: 12px;
+    padding-bottom: 14px;
+  }
+
+  .ny-stat-value {
+    font-size: 28px !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 680px) {
+  .ny-script {
+    font-size: clamp(36px, 5.6dvh, 46px);
+  }
+
+  .ny-h1 {
+    font-size: clamp(32px, 5.2dvh, 42px);
+  }
+
+  .ny-lead {
+    font-size: 15px;
+  }
+
+  .ny-seat-tile {
+    height: clamp(36px, 5.2dvh, 44px);
+  }
+
+  .ny-card {
+    padding: 14px 16px;
   }
 }
